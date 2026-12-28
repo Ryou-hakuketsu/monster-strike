@@ -165,6 +165,59 @@
         input[type="number"]::-webkit-outer-spin-button {
             opacity: 0.7;
         }
+
+        .tune-ref-panel {
+            background: rgba(58, 59, 62, 0.94);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 18px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+        }
+
+        .tune-col-divider {
+            border-right: 1px solid rgba(255, 255, 255, 0.26);
+        }
+
+        .tune-ref-btn {
+            background: #5a5b5f;
+            color: #f8fafc;
+            border-radius: 7px;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: background-color 0.12s ease, transform 0.08s ease;
+        }
+
+        .tune-ref-btn:hover:not(:disabled) {
+            background: #6f7177;
+        }
+
+        .tune-ref-btn.is-active {
+            background: #f59e0b;
+            color: #0f172a;
+            border-color: rgba(254, 243, 199, 0.5);
+        }
+
+        .tune-ref-btn:disabled {
+            background: #47484c !important;
+            color: rgba(226, 232, 240, 0.34) !important;
+            border-color: transparent !important;
+            opacity: 1 !important;
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        .tune-ref-close {
+            background: #5a5b5f;
+            color: #f8fafc;
+            border-radius: 7px;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .tune-ref-close:hover {
+            background: #dc2626;
+            color: #ffffff;
+        }
     </style>
 </head>
 <body class="min-h-screen text-slate-100 flex flex-col items-center justify-start p-3 sm:p-5 lg:p-6">
@@ -221,55 +274,57 @@
                     <canvas id="simCanvas" class="w-full h-full block"></canvas>
                 </div>
 
-                <!-- 外框微調整面板（緊湊版，開啟時凍結畫布外框尺寸，支援側邊／底部停靠） -->
-                <div id="floatingTunePanel" class="hidden w-full sm:w-[216px] shrink-0 bg-[#1e2430]/95 backdrop-blur-md border border-amber-500/45 rounded-xl p-2 shadow-[0_10px_28px_rgba(0,0,0,0.5)] no-select">
-                    <!-- 狀態提示、步幅與停靠／關閉 -->
-                    <div class="flex items-center justify-between gap-1 mb-1.5 pb-1.5 border-b border-slate-700/80">
-                        <span class="text-[10px] sm:text-[11px] font-semibold text-amber-300 flex items-center gap-1 truncate leading-tight">
-                            <span class="w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0"></span>
-                            <span id="tuneStatusText" class="truncate">上邊＝7.5%</span>
-                        </span>
-                        <div class="flex items-center gap-1 shrink-0">
-                            <button id="btnDockMode" type="button" title="切換側邊／底部停靠" class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-slate-700 hover:bg-slate-600 text-slate-200 cursor-pointer transition">
-                                置底
-                            </button>
-                            <button type="button" id="btnTuneClose" class="tune-btn px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-500/80 hover:bg-rose-500 text-white cursor-pointer transition" title="關閉面板">
-                                閉
-                            </button>
+                <!-- 外框微調整面板（參考圖三欄式，大小維持目前緊湊規格） -->
+                <div id="floatingTunePanel" class="hidden w-full sm:w-[248px] shrink-0 tune-ref-panel p-2 no-select">
+                    <!-- 頂部極簡列：狀態 + 步幅 + 停靠 -->
+                    <div class="flex items-center justify-between gap-1 mb-1.5 px-0.5 text-[10px] text-slate-200/90">
+                        <span id="tuneStatusText" class="truncate font-medium text-amber-300">上邊＝7.5%</span>
+                        <div class="flex items-center gap-0.5 shrink-0">
+                            <button type="button" data-step="0.1" class="step-btn px-1 py-0.5 rounded font-mono font-bold bg-amber-500 text-slate-950 cursor-pointer">0.1</button>
+                            <button type="button" data-step="0.5" class="step-btn px-1 py-0.5 rounded font-mono font-bold bg-slate-600/80 text-slate-100 cursor-pointer">0.5</button>
+                            <button type="button" data-step="1.0" class="step-btn px-1 py-0.5 rounded font-mono font-bold bg-slate-600/80 text-slate-100 cursor-pointer">1.0</button>
+                            <button id="btnDockMode" type="button" title="切換側邊／底部停靠" class="px-1 py-0.5 rounded bg-slate-700/90 text-slate-200 cursor-pointer">底</button>
                         </div>
                     </div>
 
-                    <!-- 步幅切換列 -->
-                    <div class="flex items-center justify-between gap-1 mb-1.5 px-0.5">
-                        <span class="text-[10px] text-slate-400">步幅</span>
-                        <div class="flex items-center gap-1">
-                            <button type="button" data-step="0.1" class="step-btn px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-amber-500 text-slate-950 cursor-pointer transition">0.1%</button>
-                            <button type="button" data-step="0.5" class="step-btn px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-slate-700 text-slate-200 hover:bg-slate-600 cursor-pointer transition">0.5%</button>
-                            <button type="button" data-step="1.0" class="step-btn px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-slate-700 text-slate-200 hover:bg-slate-600 cursor-pointer transition">1.0%</button>
+                    <!-- 三欄主體：対象 | 線調整 | 他 -->
+                    <div class="grid grid-cols-12 items-stretch">
+                        <!-- 対象（上/下、両/左/右） -->
+                        <div id="tuneSectionTarget" class="col-span-4 tune-col-divider pr-1.5 flex flex-col justify-between">
+                            <div class="text-[11px] text-slate-100/95 text-center mb-1 tracking-wide font-medium">対象</div>
+                            <div class="grid grid-cols-2 gap-1">
+                                <button type="button" data-target="top" class="target-btn tune-ref-btn is-active py-1 text-[11px] cursor-pointer">上</button>
+                                <button type="button" data-target="bottom" class="target-btn tune-ref-btn py-1 text-[11px] cursor-pointer">下</button>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1 mt-1">
+                                <button type="button" data-target="both" class="target-btn tune-ref-btn py-1 text-[11px] cursor-pointer">両</button>
+                                <button type="button" data-target="left" class="target-btn tune-ref-btn py-1 text-[10px] cursor-pointer">左</button>
+                                <button type="button" data-target="right" class="target-btn tune-ref-btn py-1 text-[10px] cursor-pointer">右</button>
+                            </div>
                         </div>
-                    </div>
 
-                    <!-- 対象（單排 5 鍵緊湊排列） -->
-                    <div id="tuneSectionTarget" class="mb-1.5 pb-1.5 border-b border-slate-700/80">
-                        <div class="grid grid-cols-5 gap-1">
-                            <button type="button" data-target="top" class="target-btn tune-btn py-1 rounded-md text-xs font-bold bg-amber-500 text-slate-950 shadow cursor-pointer transition">上</button>
-                            <button type="button" data-target="bottom" class="target-btn tune-btn py-1 rounded-md text-xs font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">下</button>
-                            <button type="button" data-target="both" class="target-btn tune-btn py-1 rounded-md text-xs font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">両</button>
-                            <button type="button" data-target="left" class="target-btn tune-btn py-1 rounded-md text-xs font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">左</button>
-                            <button type="button" data-target="right" class="target-btn tune-btn py-1 rounded-md text-xs font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">右</button>
+                        <!-- 線調整（広/上/狭、下/戻） -->
+                        <div id="tuneSectionAction" class="col-span-6 tune-col-divider px-1.5 flex flex-col justify-between">
+                            <div class="text-[11px] text-slate-100/95 text-center mb-1 tracking-wide font-medium">線調整</div>
+                            <div class="grid grid-cols-3 gap-1">
+                                <button type="button" data-action="widen" id="btnTuneWiden" class="tune-action-btn tune-ref-btn py-1 text-[11px] cursor-pointer">広</button>
+                                <button type="button" data-action="up" id="btnTuneUp" class="tune-action-btn tune-ref-btn py-1 text-[11px] cursor-pointer">上</button>
+                                <button type="button" data-action="narrow" id="btnTuneNarrow" class="tune-action-btn tune-ref-btn py-1 text-[11px] cursor-pointer">狭</button>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1 mt-1">
+                                <div class="col-start-2">
+                                    <button type="button" data-action="down" id="btnTuneDown" class="tune-action-btn tune-ref-btn w-full py-1 text-[11px] cursor-pointer">下</button>
+                                </div>
+                                <button type="button" id="btnTuneUndo" class="tune-ref-btn py-1 text-[11px] cursor-pointer">戻</button>
+                            </div>
+                            <span id="tuneStepBadge" class="hidden">0.1%</span>
                         </div>
-                    </div>
 
-                    <!-- 線調整（單排緊湊 5 鍵 + 復原） -->
-                    <div id="tuneSectionAction">
-                        <div class="grid grid-cols-5 gap-1">
-                            <button type="button" data-action="widen" id="btnTuneWiden" class="tune-action-btn tune-btn py-1.5 rounded-md text-xs font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">広</button>
-                            <button type="button" data-action="up" id="btnTuneUp" class="tune-action-btn tune-btn py-1.5 rounded-md text-xs font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">上</button>
-                            <button type="button" data-action="down" id="btnTuneDown" class="tune-action-btn tune-btn py-1.5 rounded-md text-xs font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">下</button>
-                            <button type="button" data-action="narrow" id="btnTuneNarrow" class="tune-action-btn tune-btn py-1.5 rounded-md text-xs font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">狭</button>
-                            <button type="button" id="btnTuneUndo" class="tune-btn py-1.5 rounded-md text-xs font-bold bg-[#4e5968] text-white hover:bg-[#606d80] cursor-pointer transition">戻</button>
+                        <!-- 他（閉） -->
+                        <div id="tuneSectionOther" class="col-span-2 pl-1.5 flex flex-col justify-between">
+                            <div class="text-[11px] text-slate-100/95 text-center mb-1 font-medium">他</div>
+                            <button type="button" id="btnTuneClose" class="tune-ref-close flex-1 min-h-[30px] text-[11px] cursor-pointer transition">閉</button>
                         </div>
-                        <span id="tuneStepBadge" class="hidden">0.1%</span>
                     </div>
                 </div>
             </div>
@@ -716,16 +771,16 @@
                     canvasSection.className = 'lg:col-span-9 flex flex-col items-center w-full';
                     rightSidebar.className = 'lg:col-span-3 w-full bg-slate-900/90 backdrop-blur-md rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.4)] border border-slate-700/80 p-3.5 space-y-3.5';
                     canvasWorkspace.className = 'w-full flex flex-row items-start justify-center gap-3';
-                    floatingTunePanel.className = 'w-[216px] shrink-0 bg-[#1e2430]/95 backdrop-blur-md border border-amber-500/45 rounded-xl p-2 shadow-[0_10px_28px_rgba(0,0,0,0.5)] no-select sticky top-4';
-                    btnDockMode.textContent = '置底';
+                    floatingTunePanel.className = 'w-[248px] shrink-0 tune-ref-panel p-2 no-select sticky top-4';
+                    btnDockMode.textContent = '底';
                     document.body.classList.remove('pb-36');
                 } else {
                     canvasSection.className = 'lg:col-span-7 flex flex-col items-center w-full';
                     rightSidebar.className = 'lg:col-span-5 w-full bg-slate-900/90 backdrop-blur-md rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.4)] border border-slate-700/80 p-4 sm:p-5 space-y-4';
                     canvasWorkspace.className = 'w-full flex flex-col items-center justify-center gap-3';
                     floatingTunePanel.className = (isTunePanelOpen ? 'fixed bottom-2 left-1/2 -translate-x-1/2 z-40 ' : 'hidden ') +
-                        'w-[min(360px,calc(100vw-1rem))] bg-[#1e2430]/95 backdrop-blur-md border border-amber-500/45 rounded-xl p-2 shadow-[0_12px_32px_rgba(0,0,0,0.65)] no-select';
-                    btnDockMode.textContent = '側靠';
+                        'w-[min(360px,calc(100vw-1rem))] tune-ref-panel p-2 no-select';
+                    btnDockMode.textContent = '側';
                     document.body.classList.toggle('pb-36', isTunePanelOpen);
                 }
             }
@@ -830,11 +885,8 @@
 
                 document.querySelectorAll('.target-btn').forEach(btn => {
                     const isActive = btn.dataset.target === tuneTarget;
-                    btn.className = `target-btn tune-btn py-1 rounded-md text-xs font-bold cursor-pointer transition ${
-                        isActive
-                            ? 'bg-amber-500 text-slate-950 shadow'
-                            : 'bg-[#5a5a60] text-white hover:bg-[#6e6e75]'
-                    }`;
+                    const isSmall = btn.dataset.target === 'left' || btn.dataset.target === 'right';
+                    btn.className = `target-btn tune-ref-btn py-1 ${isSmall ? 'text-[10px]' : 'text-[11px]'} cursor-pointer ${isActive ? 'is-active' : ''}`;
                 });
 
                 // 對象為「上」或「下」時，把「広」「狭」反灰禁用
@@ -853,8 +905,8 @@
                 document.querySelectorAll('.step-btn').forEach(btn => {
                     const act = Number(btn.dataset.step) === tuneStep;
                     btn.className = act
-                        ? 'step-btn px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-amber-500 text-slate-950 cursor-pointer transition'
-                        : 'step-btn px-1.5 py-0.5 text-[10px] font-mono font-bold rounded bg-slate-700 text-slate-200 hover:bg-slate-600 cursor-pointer transition';
+                        ? 'step-btn px-1 py-0.5 rounded font-mono font-bold bg-amber-500 text-slate-950 cursor-pointer'
+                        : 'step-btn px-1 py-0.5 rounded font-mono font-bold bg-slate-600/80 text-slate-100 cursor-pointer';
                 });
 
                 dataTopPct.textContent = `${boxPct.top.toFixed(1)}%`;

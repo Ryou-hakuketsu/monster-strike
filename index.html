@@ -24,6 +24,11 @@
             touch-action: none;
             user-select: none;
             -webkit-user-select: none;
+            aspect-ratio: var(--scene-ratio, 450 / 800);
+            width: auto;
+            max-width: 100%;
+            height: min(72vh, 760px);
+            min-height: 360px;
         }
 
         #canvasContainer.drag-over {
@@ -147,7 +152,7 @@
 
             <!-- 畫布 + 微調面板容器 -->
             <div id="canvasWorkspace" class="w-full flex flex-col items-center justify-center gap-3">
-                <div id="canvasContainer" class="relative w-full max-w-[540px] h-[62vh] sm:h-[68vh] lg:h-[72vh] min-h-[400px] max-h-[760px] rounded-2xl bg-slate-900/80 shadow-[0_16px_45px_rgba(0,0,0,0.45)] border-2 border-dashed border-slate-700 flex items-center justify-center overflow-hidden transition-all">
+                <div id="canvasContainer" style="--scene-ratio: 450 / 800;" class="relative rounded-2xl bg-slate-900/80 shadow-[0_16px_45px_rgba(0,0,0,0.45)] border-2 border-dashed border-slate-700 flex items-center justify-center overflow-hidden transition-all">
                     <canvas id="simCanvas" class="w-full h-full block"></canvas>
                 </div>
 
@@ -380,7 +385,7 @@
                     <div class="space-y-1">
                         <div class="flex items-center justify-between text-xs">
                             <label for="bounceSlider" class="font-medium text-slate-300">反彈次數</label>
-                            <span id="bounceValue" class="font-mono font-bold text-sky-300">2 次</span>
+                            <span id="bounceValue" class="font-mono font-bold text-sky-300">3 次</span>
                         </div>
                         <input id="bounceSlider" type="range" min="1" max="10" step="1" value="2" class="w-full">
                     </div>
@@ -389,7 +394,7 @@
                             <label for="radiusSlider" class="font-medium text-slate-300">彈珠半徑</label>
                             <span id="radiusValue" class="font-mono font-bold text-red-400">16 px</span>
                         </div>
-                        <input id="radiusSlider" type="range" min="6" max="50" step="1" value="16" class="w-full">
+                        <input id="radiusSlider" type="range" min="6" max="120" step="1" value="32" class="w-full">
                     </div>
                 </div>
 
@@ -587,6 +592,10 @@
                 btnTuneUndo.disabled = undoStack.length === 0;
             }
 
+            function syncContainerAspectRatio() {
+                container.style.setProperty('--scene-ratio', `${sceneW} / ${sceneH}`);
+            }
+
             function lockCanvasFrame() {
                 const rect = container.getBoundingClientRect();
                 if (rect.height > 0 && !lockedContainerHeight) {
@@ -648,6 +657,7 @@
             }
 
             function resizeCanvas() {
+                syncContainerAspectRatio();
                 const rect = container.getBoundingClientRect();
                 const dpr = window.devicePixelRatio || 1;
                 const cssW = Math.max(10, rect.width);
@@ -660,7 +670,7 @@
 
                 ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-                const pad = 8;
+                const pad = 4;
                 const availW = Math.max(10, cssW - pad * 2);
                 const availH = Math.max(10, cssH - pad * 2);
 
@@ -1147,8 +1157,13 @@
                         bgImage = img;
                         sceneW = img.naturalWidth;
                         sceneH = img.naturalHeight;
+                        lockedContainerHeight = null;
+                        container.style.height = '';
+                        container.style.minHeight = '';
+                        container.style.maxHeight = '';
+                        syncContainerAspectRatio();
                         syncUI();
-                        resizeCanvas();
+                        requestAnimationFrame(() => resizeCanvas());
                         showToast('截圖已載入！方框範圍已維持原百分比設定');
                     };
                     img.src = ev.target.result;
@@ -1162,9 +1177,14 @@
                 bgOpacity = 1.0;
                 sceneW = DEFAULT_SCENE_W;
                 sceneH = DEFAULT_SCENE_H;
+                lockedContainerHeight = null;
+                container.style.height = '';
+                container.style.minHeight = '';
+                container.style.maxHeight = '';
                 imageUpload.value = '';
+                syncContainerAspectRatio();
                 syncUI();
-                resizeCanvas();
+                requestAnimationFrame(() => resizeCanvas());
                 showToast('已清除背景圖片（方框百分比保持不變）');
             }
 
@@ -1486,9 +1506,20 @@
                 container.style.height = '';
                 container.style.minHeight = '';
                 container.style.maxHeight = '';
+                syncContainerAspectRatio();
                 syncUI();
                 resizeCanvas();
             });
+
+            if (typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(() => {
+                    const rect = container.getBoundingClientRect();
+                    if (rect.width > 0 && rect.height > 0) {
+                        resizeCanvas();
+                    }
+                });
+                ro.observe(container);
+            }
 
             syncUI();
             window.onload = function () {

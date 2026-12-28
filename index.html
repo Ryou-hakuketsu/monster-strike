@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>彈珠反射路徑模擬器｜截圖對齊與百分比微調版</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+
+        body {
+            font-family: 'Inter', 'Noto Sans TC', sans-serif;
+            background-color: #0f172a;
+            background-image:
+                radial-gradient(circle at 15% 15%, rgba(14, 165, 233, 0.08), transparent 40%),
+                radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.06), transparent 40%),
+                linear-gradient(to right, rgba(148, 163, 184, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(148, 163, 184, 0.06) 1px, transparent 1px);
+            background-size: 100% 100%, 100% 100%, 28px 28px, 28px 28px;
+            touch-action: manipulation;
+        }
+
+        #canvasContainer {
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #canvasContainer.drag-over {
+            border-color: #38bdf8;
+            box-shadow: 0 0 0 4px rgba(56, 189, 248, 0.3);
+            background-color: rgba(14, 165, 233, 0.12);
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            height: 6px;
+            border-radius: 9999px;
+            background: #334155;
+            outline: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 17px;
+            height: 17px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0f172a;
+            box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.35);
+            cursor: pointer;
+            transition: transform 0.12s ease, background-color 0.12s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.12);
+            background: #7dd3fc;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 17px;
+            height: 17px;
+            border-radius: 50%;
+            background: #38bdf8;
+            border: 2px solid #0f172a;
+            cursor: pointer;
+        }
+
+        .range-teal::-webkit-slider-thumb {
+            background: #2dd4bf;
+            box-shadow: 0 0 0 2px rgba(45, 212, 191, 0.35);
+        }
+        .range-teal::-moz-range-thumb {
+            background: #2dd4bf;
+        }
+
+        #imageUpload {
+            display: none;
+        }
+
+        .tune-btn:not(:disabled):active {
+            transform: scale(0.94);
+        }
+
+        .tune-btn:disabled {
+            background-color: #1e293b !important;
+            color: #64748b !important;
+            border: 1px solid rgba(100, 116, 139, 0.25);
+            opacity: 0.45;
+            cursor: not-allowed;
+            pointer-events: none;
+            box-shadow: none;
+        }
+
+        .no-select {
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-100 flex flex-col items-center justify-start p-3 sm:p-5 lg:p-6">
+
+    <!-- 頂部標題列 -->
+    <header class="w-full max-w-7xl mb-4 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+        <div>
+            <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
+                <span class="inline-block w-5 h-5 rounded-full border-[3.5px] border-red-500 bg-slate-900 shadow-sm"></span>
+                彈珠反射路徑模擬器
+            </h1>
+            <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                專為《怪物彈珠》等遊戲手機截圖設計：方框採百分比記憶不重置、禁止拖移誤觸，使用按鈕精準微調
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-medium text-teal-300 bg-teal-500/15 border border-teal-500/30 px-3 py-1 rounded-full">
+                方框已鎖定防誤觸
+            </span>
+            <span class="text-xs font-medium text-sky-300 bg-sky-500/15 border border-sky-500/30 px-3 py-1 rounded-full">
+                入射角＝反射角
+            </span>
+        </div>
+    </header>
+
+    <!-- 主要版面：左側畫布 + 可停靠微調面板 + 右側控制面板 -->
+    <main class="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- 左側：互動式 Canvas 畫布區 -->
+        <section id="canvasSection" class="lg:col-span-7 flex flex-col items-center w-full">
+            <!-- 畫布頂部工具列 -->
+            <div class="w-full max-w-[560px] mb-2.5 flex flex-wrap items-center justify-between gap-2 bg-slate-900/90 backdrop-blur-md p-2 rounded-xl border border-slate-700/80 shadow-lg">
+                <div class="flex items-center gap-2">
+                    <button id="btnToggleTunePanel" type="button" class="px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500/90 hover:bg-amber-400 text-slate-950 transition flex items-center gap-1.5 cursor-pointer shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/></svg>
+                        <span>開啟外框微調整面板</span>
+                    </button>
+                    <button id="btnToggleGrid" type="button" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 transition cursor-pointer">
+                        格線：開
+                    </button>
+                </div>
+                <span class="text-[11px] font-mono text-slate-400 px-1.5">
+                    拖曳紅球與藍點調整路徑
+                </span>
+            </div>
+
+            <!-- 畫布 + 微調面板容器 -->
+            <div id="canvasWorkspace" class="w-full flex flex-col items-center justify-center gap-3">
+                <div id="canvasContainer" class="relative w-full max-w-[540px] h-[62vh] sm:h-[68vh] lg:h-[72vh] min-h-[400px] max-h-[760px] rounded-2xl bg-slate-900/80 shadow-[0_16px_45px_rgba(0,0,0,0.45)] border-2 border-dashed border-slate-700 flex items-center justify-center overflow-hidden transition-all">
+                    <canvas id="simCanvas" class="w-full h-full block"></canvas>
+                </div>
+
+                <!-- 外框微調整面板（開啟時凍結畫布外框尺寸，支援側邊／底部停靠） -->
+                <div id="floatingTunePanel" class="hidden w-full sm:w-[232px] shrink-0 bg-[#1e2430]/95 backdrop-blur-md border border-amber-500/45 rounded-2xl p-3 shadow-[0_12px_32px_rgba(0,0,0,0.5)] no-select">
+                    <!-- 狀態提示與停靠切換 -->
+                    <div class="flex items-start justify-between gap-1.5 mb-2 pb-2 border-b border-slate-700/80">
+                        <span class="text-xs font-semibold text-amber-300 flex items-start gap-1.5 leading-snug">
+                            <span class="w-2 h-2 rounded-full bg-amber-400 mt-1 shrink-0"></span>
+                            <span id="tuneStatusText">外框微調整中　對象＝上邊　值＝7.5%</span>
+                        </span>
+                        <button id="btnDockMode" type="button" title="切換側邊／底部停靠" class="px-1.5 py-0.5 text-[10px] font-semibold rounded bg-slate-700 hover:bg-slate-600 text-slate-200 shrink-0 cursor-pointer transition">
+                            置底
+                        </button>
+                    </div>
+
+                    <!-- 步幅切換列 -->
+                    <div class="flex items-center justify-between gap-1 mb-2.5 px-0.5">
+                        <span class="text-[11px] text-slate-400">步幅</span>
+                        <div class="flex items-center gap-1">
+                            <button type="button" data-step="0.1" class="step-btn px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-amber-500 text-slate-950 cursor-pointer transition">0.1%</button>
+                            <button type="button" data-step="0.5" class="step-btn px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-slate-700 text-slate-200 hover:bg-slate-600 cursor-pointer transition">0.5%</button>
+                            <button type="button" data-step="1.0" class="step-btn px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-slate-700 text-slate-200 hover:bg-slate-600 cursor-pointer transition">1.0%</button>
+                        </div>
+                    </div>
+
+                    <!-- 対象 -->
+                    <div id="tuneSectionTarget" class="mb-2.5 pb-2.5 border-b border-slate-700/80">
+                        <div class="text-[11px] font-bold text-slate-300 text-center mb-1.5 tracking-wider">対象</div>
+                        <div class="grid grid-cols-2 gap-1.5">
+                            <button type="button" data-target="top" class="target-btn tune-btn py-2 rounded-lg text-sm font-bold bg-amber-500 text-slate-950 shadow cursor-pointer transition">上</button>
+                            <button type="button" data-target="bottom" class="target-btn tune-btn py-2 rounded-lg text-sm font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">下</button>
+                            <button type="button" data-target="both" class="target-btn tune-btn py-2 rounded-lg text-sm font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">両</button>
+                            <div class="grid grid-cols-2 gap-1">
+                                <button type="button" data-target="left" class="target-btn tune-btn py-2 rounded-lg text-xs font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">左</button>
+                                <button type="button" data-target="right" class="target-btn tune-btn py-2 rounded-lg text-xs font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">右</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 線調整 -->
+                    <div id="tuneSectionAction" class="mb-2.5 pb-2.5 border-b border-slate-700/80">
+                        <div class="text-[11px] font-bold text-slate-300 text-center mb-1.5 tracking-wider">線調整（長按連發）</div>
+                        <div class="grid grid-cols-3 gap-1.5">
+                            <button type="button" data-action="widen" id="btnTuneWiden" class="tune-action-btn tune-btn py-2 rounded-lg text-sm font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">広</button>
+                            <button type="button" data-action="up" id="btnTuneUp" class="tune-action-btn tune-btn py-2 rounded-lg text-sm font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">上</button>
+                            <button type="button" data-action="narrow" id="btnTuneNarrow" class="tune-action-btn tune-btn py-2 rounded-lg text-sm font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">狭</button>
+                            <div class="flex items-center justify-center text-[11px] font-mono text-amber-300/90" id="tuneStepBadge">0.1%</div>
+                            <button type="button" data-action="down" id="btnTuneDown" class="tune-action-btn tune-btn py-2 rounded-lg text-sm font-bold bg-[#5a5a60] text-white hover:bg-[#6e6e75] cursor-pointer transition">下</button>
+                            <button type="button" id="btnTuneUndo" class="tune-btn py-2 rounded-lg text-sm font-bold bg-[#4e5968] text-white hover:bg-[#606d80] cursor-pointer transition">戻</button>
+                        </div>
+                    </div>
+
+                    <!-- 他 -->
+                    <div id="tuneSectionOther" class="flex items-center justify-between gap-2">
+                        <span class="text-[11px] font-bold text-slate-400">他</span>
+                        <button type="button" id="btnTuneClose" class="tune-btn flex-1 py-1.5 rounded-lg text-xs font-bold bg-[#5a5a60] text-white hover:bg-rose-600/90 cursor-pointer transition">
+                            閉（關閉面板）
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 畫布下方操作提示 -->
+            <div class="mt-2.5 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-400">
+                <span class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full border-2 border-red-500 bg-slate-900 inline-block"></span>
+                    拖曳移動紅色彈珠
+                </span>
+                <span class="flex items-center gap-1.5">
+                    <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
+                    拖曳旋轉發射角度
+                </span>
+                <span class="text-slate-500">（方框已禁止拖移，可直接拖曳截圖至此上傳）</span>
+            </div>
+        </section>
+
+        <!-- 右側：工具、方框數據查看與彈珠控制面板 -->
+        <aside id="rightSidebar" class="lg:col-span-5 w-full bg-slate-900/90 backdrop-blur-md rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.4)] border border-slate-700/80 p-4 sm:p-5 space-y-4">
+
+            <!-- 1. 手機截圖背景 -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        手機截圖背景（原比例且不重置方框）
+                    </h2>
+                    <span id="bgStatusBadge" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">預設深色畫布</span>
+                </div>
+
+                <input id="imageUpload" type="file" accept="image/*">
+                <div class="flex gap-2">
+                    <label for="imageUpload" class="flex-1 flex items-center justify-center gap-2 bg-sky-500 hover:bg-sky-400 active:scale-[0.98] text-slate-950 text-sm font-bold py-2 px-3 rounded-xl shadow-sm cursor-pointer transition">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        上傳截圖背景
+                    </label>
+                    <button id="btnClearBg" type="button" disabled class="px-3 py-2 rounded-xl text-sm font-semibold border border-slate-700 bg-slate-800/70 text-slate-500 cursor-not-allowed transition">
+                        清除背景
+                    </button>
+                </div>
+
+                <div class="space-y-1 pt-0.5">
+                    <div class="flex items-center justify-between text-xs">
+                        <label for="bgOpacitySlider" class="font-medium text-slate-400">背景圖片透明度</label>
+                        <span id="bgOpacityVal" class="font-mono font-semibold text-slate-200">100%</span>
+                    </div>
+                    <input id="bgOpacitySlider" type="range" min="15" max="100" step="1" value="100" class="w-full" disabled>
+                </div>
+            </div>
+
+            <hr class="border-slate-800">
+
+            <!-- 2. 方框範圍數據查看與儲存 -->
+            <div class="bg-slate-800/70 rounded-xl p-3.5 border border-slate-700/80 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-white flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                        方框範圍數據（百分比記憶）
+                    </h2>
+                    <span id="boxSizeSummary" class="text-[11px] font-mono text-teal-300 bg-teal-500/10 px-2 py-0.5 rounded border border-teal-500/20">0 × 0 px</span>
+                </div>
+
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-200 font-medium">
+                            上位置：<strong id="dataTopPct" class="font-mono text-teal-300">7.5%</strong>
+                            <span id="dataTopPx" class="text-slate-400 font-mono ml-1">(0 px)</span>
+                        </span>
+                        <button type="button" data-open-target="top" class="quick-tune-btn px-2.5 py-0.5 rounded bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-[11px] font-semibold text-slate-200 transition cursor-pointer">微調整</button>
+                    </div>
+                    <input id="sliderTopPct" type="range" min="0" max="45" step="0.1" value="7.5" class="w-full range-teal">
+                </div>
+
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-200 font-medium">
+                            兩側位置 (対称)：<strong id="dataBothPct" class="font-mono text-teal-300">4.7%</strong>
+                            <span id="dataBothStatus" class="text-slate-400 ml-1">(對稱)</span>
+                        </span>
+                        <button type="button" data-open-target="both" class="quick-tune-btn px-2.5 py-0.5 rounded bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-[11px] font-semibold text-slate-200 transition cursor-pointer">微調整</button>
+                    </div>
+                    <input id="sliderBothPct" type="range" min="0" max="40" step="0.1" value="4.7" class="w-full range-teal">
+                </div>
+
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="text-slate-200 font-medium">
+                            下位置：<strong id="dataBottomPct" class="font-mono text-teal-300">26.5%</strong>
+                            <span id="dataBottomPx" class="text-slate-400 font-mono ml-1">(0 px)</span>
+                        </span>
+                        <button type="button" data-open-target="bottom" class="quick-tune-btn px-2.5 py-0.5 rounded bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-[11px] font-semibold text-slate-200 transition cursor-pointer">微調整</button>
+                    </div>
+                    <input id="sliderBottomPct" type="range" min="0" max="45" step="0.1" value="26.5" class="w-full range-teal">
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 pt-0.5">
+                    <div class="bg-slate-900/70 rounded-lg p-2 border border-slate-700/70 flex items-center justify-between text-xs">
+                        <div>
+                            <div class="text-slate-400 text-[10px]">左位置 (Left)</div>
+                            <div class="font-mono font-bold text-slate-100"><span id="dataLeftPct">4.7%</span> <span id="dataLeftPx" class="text-[10px] font-normal text-slate-400">(0px)</span></div>
+                        </div>
+                        <button type="button" data-open-target="left" class="quick-tune-btn px-2 py-1 rounded bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-[10px] font-bold text-slate-200 cursor-pointer transition">微調</button>
+                    </div>
+                    <div class="bg-slate-900/70 rounded-lg p-2 border border-slate-700/70 flex items-center justify-between text-xs">
+                        <div>
+                            <div class="text-slate-400 text-[10px]">右位置 (Right)</div>
+                            <div class="font-mono font-bold text-slate-100"><span id="dataRightPct">4.7%</span> <span id="dataRightPx" class="text-[10px] font-normal text-slate-400">(0px)</span></div>
+                        </div>
+                        <button type="button" data-open-target="right" class="quick-tune-btn px-2 py-1 rounded bg-slate-700 hover:bg-amber-500 hover:text-slate-950 text-[10px] font-bold text-slate-200 cursor-pointer transition">微調</button>
+                    </div>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button id="btnSaveSettings" type="button" class="flex-1 py-2 px-3 rounded-lg text-xs font-bold bg-teal-500 hover:bg-teal-400 text-slate-950 cursor-pointer transition shadow-sm">
+                        儲存目前設定
+                    </button>
+                    <button id="btnResetBoxDefault" type="button" class="flex-1 py-2 px-3 rounded-lg text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 cursor-pointer transition">
+                        恢復預設值
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-700/70">
+                    <div class="flex items-center gap-1.5">
+                        <span class="text-[11px] text-slate-400">框線：</span>
+                        <button type="button" data-color="#e2e8f0" class="box-color-btn w-4 h-4 rounded-full bg-[#e2e8f0] border border-slate-500 cursor-pointer" title="灰白色"></button>
+                        <button type="button" data-color="#2dd4bf" class="box-color-btn w-4 h-4 rounded-full bg-[#2dd4bf] border border-slate-500 cursor-pointer" title="亮青色"></button>
+                        <button type="button" data-color="#4ade80" class="box-color-btn w-4 h-4 rounded-full bg-[#4ade80] border border-slate-500 cursor-pointer" title="亮綠色"></button>
+                        <button type="button" data-color="#facc15" class="box-color-btn w-4 h-4 rounded-full bg-[#facc15] border border-slate-500 cursor-pointer" title="亮黃色"></button>
+                        <button type="button" data-color="#f87171" class="box-color-btn w-4 h-4 rounded-full bg-[#f87171] border border-slate-500 cursor-pointer" title="亮紅色"></button>
+                    </div>
+                    <label class="flex items-center gap-1.5 text-[11px] text-slate-300 cursor-pointer">
+                        <input id="toggleDiagonalGrid" type="checkbox" checked class="w-3.5 h-3.5 accent-teal-400 rounded cursor-pointer">
+                        顯示對角輔助網格
+                    </label>
+                </div>
+            </div>
+
+            <!-- 3. 彈珠與反射路徑控制 -->
+            <div class="bg-slate-800/60 rounded-xl p-3.5 border border-slate-700/80 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-sm font-bold text-white">彈珠與反射路徑</h2>
+                    <span class="text-[11px] font-mono text-slate-400">
+                        座標: <strong id="marbleCoordText" class="text-red-400">(0, 0)</strong>
+                    </span>
+                </div>
+
+                <div class="flex gap-2">
+                    <button id="btnLaunch" type="button" class="flex-1 flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 text-sm font-bold py-2 px-3 rounded-xl shadow-sm transition cursor-pointer">
+                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                        <span>模擬發射</span>
+                    </button>
+                    <button id="btnCenterMarble" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 cursor-pointer transition">
+                        彈珠置中
+                    </button>
+                </div>
+
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="angleSlider" class="text-xs font-semibold text-slate-300">發射角度 (0° ~ 360°)</label>
+                        <div class="flex items-center gap-1">
+                            <button id="btnAngleMinus" type="button" class="px-2 py-0.5 text-xs font-bold bg-slate-700 hover:bg-sky-500 hover:text-slate-950 text-sky-300 rounded cursor-pointer transition">-0.5°</button>
+                            <span id="angleValue" class="text-xs font-mono font-bold text-sky-300 bg-slate-900 px-2 py-0.5 rounded border border-slate-700 min-w-[54px] text-center">47.0°</span>
+                            <button id="btnAnglePlus" type="button" class="px-2 py-0.5 text-xs font-bold bg-slate-700 hover:bg-sky-500 hover:text-slate-950 text-sky-300 rounded cursor-pointer transition">+0.5°</button>
+                        </div>
+                    </div>
+                    <input id="angleSlider" type="range" min="0" max="360" step="0.5" value="47" class="w-full">
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-xs">
+                            <label for="bounceSlider" class="font-medium text-slate-300">反彈次數</label>
+                            <span id="bounceValue" class="font-mono font-bold text-sky-300">2 次</span>
+                        </div>
+                        <input id="bounceSlider" type="range" min="1" max="10" step="1" value="2" class="w-full">
+                    </div>
+                    <div class="space-y-1">
+                        <div class="flex items-center justify-between text-xs">
+                            <label for="radiusSlider" class="font-medium text-slate-300">彈珠半徑</label>
+                            <span id="radiusValue" class="font-mono font-bold text-red-400">16 px</span>
+                        </div>
+                        <input id="radiusSlider" type="range" min="6" max="50" step="1" value="16" class="w-full">
+                    </div>
+                </div>
+
+                <div class="space-y-1.5 pt-1 text-xs">
+                    <label class="flex items-center justify-between cursor-pointer text-slate-300">
+                        <span>含彈珠半徑物理碰撞（以邊緣碰牆）</span>
+                        <input id="toggleRadiusBounce" type="checkbox" class="w-4 h-4 accent-sky-400 rounded cursor-pointer">
+                    </label>
+                    <label class="flex items-center justify-between cursor-pointer text-slate-300">
+                        <span>顯示法線與入射角／反射角標記</span>
+                        <input id="toggleGuides" type="checkbox" class="w-4 h-4 accent-sky-400 rounded cursor-pointer">
+                    </label>
+                </div>
+            </div>
+
+            <!-- 4. 物理路徑數據摘要 -->
+            <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800 grid grid-cols-2 gap-2 text-xs">
+                <div class="flex flex-col">
+                    <span class="text-slate-500">路徑總長度</span>
+                    <span id="pathLengthVal" class="font-mono font-bold text-sky-300 text-sm">0 px</span>
+                </div>
+                <div class="flex flex-col">
+                    <span class="text-slate-500">首次撞擊牆面</span>
+                    <span id="firstHitVal" class="font-bold text-slate-200 text-sm">右牆</span>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <!-- 輕量提示訊息 -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-950/95 border border-slate-600 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-2xl pointer-events-none opacity-0 transition-opacity duration-300 z-50"></div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            const STORAGE_KEY = 'marble_reflection_box_settings_v2';
+            const DEFAULT_BOX_PCT = { top: 7.5, bottom: 26.5, left: 4.7, right: 4.7 };
+            const DEFAULT_SCENE_W = 450;
+            const DEFAULT_SCENE_H = 800;
+
+            let sceneW = DEFAULT_SCENE_W;
+            let sceneH = DEFAULT_SCENE_H;
+
+            let bgImage = null;
+            let bgOpacity = 1.0;
+
+            let boxPct = loadSavedBoxPct();
+            let undoStack = [];
+
+            let isTunePanelOpen = false;
+            let tuneDockMode = 'side'; // 'side' | 'bottom'
+            let tuneTarget = 'top';    // 'top' | 'bottom' | 'left' | 'right' | 'both'
+            let tuneStep = 0.1;
+
+            let lockedContainerHeight = null;
+
+            let state = {
+                marblePctX: 50,
+                marblePctY: 62,
+                marbleRadius: 16,
+                angleDeg: 47,
+                bounces: 2,
+                showGuides: false,
+                useRadiusBounce: false,
+                showGrid: true,
+                showDiagonalGrid: true,
+                boxColor: '#e2e8f0'
+            };
+
+            let animationId = null;
+            let isAnimating = false;
+            let animProgress = 0;
+            let animLastTime = 0;
+
+            let dragTarget = null;
+            let scale = 1;
+            let offsetX = 0;
+            let offsetY = 0;
+
+            let holdTimer = null;
+            let holdInterval = null;
+
+            const canvas = document.getElementById('simCanvas');
+            const ctx = canvas.getContext('2d');
+            const container = document.getElementById('canvasContainer');
+            const canvasSection = document.getElementById('canvasSection');
+            const rightSidebar = document.getElementById('rightSidebar');
+            const canvasWorkspace = document.getElementById('canvasWorkspace');
+
+            const btnToggleTunePanel = document.getElementById('btnToggleTunePanel');
+            const btnToggleGrid = document.getElementById('btnToggleGrid');
+            const floatingTunePanel = document.getElementById('floatingTunePanel');
+            const btnDockMode = document.getElementById('btnDockMode');
+            const btnTuneClose = document.getElementById('btnTuneClose');
+            const btnTuneUndo = document.getElementById('btnTuneUndo');
+            const btnTuneWiden = document.getElementById('btnTuneWiden');
+            const btnTuneNarrow = document.getElementById('btnTuneNarrow');
+            const btnTuneUp = document.getElementById('btnTuneUp');
+            const btnTuneDown = document.getElementById('btnTuneDown');
+            const tuneStepBadge = document.getElementById('tuneStepBadge');
+            const tuneStatusText = document.getElementById('tuneStatusText');
+
+            const imageUpload = document.getElementById('imageUpload');
+            const btnClearBg = document.getElementById('btnClearBg');
+            const bgStatusBadge = document.getElementById('bgStatusBadge');
+            const bgOpacitySlider = document.getElementById('bgOpacitySlider');
+            const bgOpacityVal = document.getElementById('bgOpacityVal');
+
+            const sliderTopPct = document.getElementById('sliderTopPct');
+            const sliderBottomPct = document.getElementById('sliderBottomPct');
+            const sliderBothPct = document.getElementById('sliderBothPct');
+
+            const dataTopPct = document.getElementById('dataTopPct');
+            const dataTopPx = document.getElementById('dataTopPx');
+            const dataBottomPct = document.getElementById('dataBottomPct');
+            const dataBottomPx = document.getElementById('dataBottomPx');
+            const dataBothPct = document.getElementById('dataBothPct');
+            const dataBothStatus = document.getElementById('dataBothStatus');
+            const dataLeftPct = document.getElementById('dataLeftPct');
+            const dataLeftPx = document.getElementById('dataLeftPx');
+            const dataRightPct = document.getElementById('dataRightPct');
+            const dataRightPx = document.getElementById('dataRightPx');
+            const boxSizeSummary = document.getElementById('boxSizeSummary');
+
+            const btnSaveSettings = document.getElementById('btnSaveSettings');
+            const btnResetBoxDefault = document.getElementById('btnResetBoxDefault');
+            const toggleDiagonalGrid = document.getElementById('toggleDiagonalGrid');
+
+            const btnLaunch = document.getElementById('btnLaunch');
+            const btnCenterMarble = document.getElementById('btnCenterMarble');
+            const angleSlider = document.getElementById('angleSlider');
+            const angleValue = document.getElementById('angleValue');
+            const btnAngleMinus = document.getElementById('btnAngleMinus');
+            const btnAnglePlus = document.getElementById('btnAnglePlus');
+            const marbleCoordText = document.getElementById('marbleCoordText');
+            const bounceSlider = document.getElementById('bounceSlider');
+            const bounceValue = document.getElementById('bounceValue');
+            const radiusSlider = document.getElementById('radiusSlider');
+            const radiusValue = document.getElementById('radiusValue');
+            const toggleRadiusBounce = document.getElementById('toggleRadiusBounce');
+            const toggleGuides = document.getElementById('toggleGuides');
+
+            const pathLengthVal = document.getElementById('pathLengthVal');
+            const firstHitVal = document.getElementById('firstHitVal');
+            const toastEl = document.getElementById('toast');
+            let toastTimer = null;
+
+            function showToast(msg) {
+                toastEl.textContent = msg;
+                toastEl.classList.remove('opacity-0');
+                toastEl.classList.add('opacity-100');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => {
+                    toastEl.classList.remove('opacity-100');
+                    toastEl.classList.add('opacity-0');
+                }, 2200);
+            }
+
+            function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+            function round1(v) { return Math.round(v * 10) / 10; }
+
+            function loadSavedBoxPct() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (
+                            typeof parsed.top === 'number' &&
+                            typeof parsed.bottom === 'number' &&
+                            typeof parsed.left === 'number' &&
+                            typeof parsed.right === 'number'
+                        ) {
+                            return { ...parsed };
+                        }
+                    }
+                } catch (err) {
+                    console.warn('無法讀取 localStorage 設定:', err);
+                }
+                return { ...DEFAULT_BOX_PCT };
+            }
+
+            function saveBoxPctToStorage(silent = true) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(boxPct));
+                    if (!silent) showToast('已將方框百分比設定儲存至瀏覽器');
+                } catch (err) {
+                    console.warn('無法寫入 localStorage 設定:', err);
+                }
+            }
+
+            function pushUndoSnapshot() {
+                undoStack.push({ ...boxPct });
+                if (undoStack.length > 40) undoStack.shift();
+                btnTuneUndo.disabled = undoStack.length === 0;
+            }
+
+            function lockCanvasFrame() {
+                const rect = container.getBoundingClientRect();
+                if (rect.height > 0 && !lockedContainerHeight) {
+                    lockedContainerHeight = Math.round(rect.height);
+                    container.style.height = `${lockedContainerHeight}px`;
+                    container.style.minHeight = `${lockedContainerHeight}px`;
+                    container.style.maxHeight = `${lockedContainerHeight}px`;
+                }
+            }
+
+            function getBoxRect() {
+                const left = (boxPct.left / 100) * sceneW;
+                const right = sceneW - (boxPct.right / 100) * sceneW;
+                const top = (boxPct.top / 100) * sceneH;
+                const bottom = sceneH - (boxPct.bottom / 100) * sceneH;
+                return { left, top, right, bottom, width: right - left, height: bottom - top };
+            }
+
+            function getMarblePos() {
+                const b = getBoxRect();
+                const pad = state.useRadiusBounce
+                    ? Math.min(state.marbleRadius, b.width / 2 - 1, b.height / 2 - 1)
+                    : 0;
+                const x = clamp((state.marblePctX / 100) * sceneW, b.left + pad, b.right - pad);
+                const y = clamp((state.marblePctY / 100) * sceneH, b.top + pad, b.bottom - pad);
+                return { x, y };
+            }
+
+            function setMarbleFromScenePos(x, y) {
+                const b = getBoxRect();
+                const pad = state.useRadiusBounce
+                    ? Math.min(state.marbleRadius, b.width / 2 - 1, b.height / 2 - 1)
+                    : 2;
+                const cx = clamp(x, b.left + pad, b.right - pad);
+                const cy = clamp(y, b.top + pad, b.bottom - pad);
+                state.marblePctX = (cx / sceneW) * 100;
+                state.marblePctY = (cy / sceneH) * 100;
+            }
+
+            function applyLayoutClasses() {
+                const useSide = isTunePanelOpen && tuneDockMode === 'side' && window.innerWidth >= 1024;
+
+                if (useSide) {
+                    canvasSection.className = 'lg:col-span-9 flex flex-col items-center w-full';
+                    rightSidebar.className = 'lg:col-span-3 w-full bg-slate-900/90 backdrop-blur-md rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.4)] border border-slate-700/80 p-3.5 space-y-3.5';
+                    canvasWorkspace.className = 'w-full flex flex-row items-start justify-center gap-3';
+                    floatingTunePanel.className = 'w-[232px] shrink-0 bg-[#1e2430]/95 backdrop-blur-md border border-amber-500/45 rounded-2xl p-3 shadow-[0_12px_32px_rgba(0,0,0,0.5)] no-select sticky top-4';
+                    btnDockMode.textContent = '置底';
+                    document.body.classList.remove('pb-64');
+                } else {
+                    canvasSection.className = 'lg:col-span-7 flex flex-col items-center w-full';
+                    rightSidebar.className = 'lg:col-span-5 w-full bg-slate-900/90 backdrop-blur-md rounded-2xl shadow-[0_12px_36px_rgba(0,0,0,0.4)] border border-slate-700/80 p-4 sm:p-5 space-y-4';
+                    canvasWorkspace.className = 'w-full flex flex-col items-center justify-center gap-3';
+                    floatingTunePanel.className = (isTunePanelOpen ? 'fixed bottom-3 left-1/2 -translate-x-1/2 z-40 ' : 'hidden ') +
+                        'w-[min(540px,calc(100vw-1.5rem))] bg-[#1e2430]/95 backdrop-blur-md border border-amber-500/45 rounded-2xl p-3 shadow-[0_16px_40px_rgba(0,0,0,0.65)] no-select';
+                    btnDockMode.textContent = '側靠';
+                    document.body.classList.toggle('pb-64', isTunePanelOpen);
+                }
+            }
+
+            function resizeCanvas() {
+                const rect = container.getBoundingClientRect();
+                const dpr = window.devicePixelRatio || 1;
+                const cssW = Math.max(10, rect.width);
+                const cssH = Math.max(10, rect.height);
+
+                canvas.style.width = `${cssW}px`;
+                canvas.style.height = `${cssH}px`;
+                canvas.width = Math.round(cssW * dpr);
+                canvas.height = Math.round(cssH * dpr);
+
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+                const pad = 8;
+                const availW = Math.max(10, cssW - pad * 2);
+                const availH = Math.max(10, cssH - pad * 2);
+
+                scale = Math.min(availW / sceneW, availH / sceneH);
+                offsetX = (cssW - sceneW * scale) / 2;
+                offsetY = (cssH - sceneH * scale) / 2;
+
+                render();
+            }
+
+            function clientToScene(clientX, clientY) {
+                const rect = canvas.getBoundingClientRect();
+                return {
+                    x: (clientX - rect.left - offsetX) / scale,
+                    y: (clientY - rect.top - offsetY) / scale
+                };
+            }
+
+            function applyBoxTune(action) {
+                stopAnimation();
+                const step = tuneStep;
+                const prev = { ...boxPct };
+                const maxEdgeH = 45;
+
+                if (tuneTarget === 'top') {
+                    if (action === 'up') boxPct.top = round1(clamp(boxPct.top - step, 0, 100 - boxPct.bottom - 10));
+                    if (action === 'down') boxPct.top = round1(clamp(boxPct.top + step, 0, 100 - boxPct.bottom - 10));
+                } else if (tuneTarget === 'bottom') {
+                    if (action === 'up') boxPct.bottom = round1(clamp(boxPct.bottom + step, 0, 100 - boxPct.top - 10));
+                    if (action === 'down') boxPct.bottom = round1(clamp(boxPct.bottom - step, 0, 100 - boxPct.top - 10));
+                } else if (tuneTarget === 'both') {
+                    if (action === 'widen') {
+                        const next = round1(clamp(Math.min(boxPct.left, boxPct.right) - step, 0, maxEdgeH));
+                        boxPct.left = next;
+                        boxPct.right = next;
+                    }
+                    if (action === 'narrow') {
+                        const next = round1(clamp(Math.max(boxPct.left, boxPct.right) + step, 0, maxEdgeH));
+                        boxPct.left = next;
+                        boxPct.right = next;
+                    }
+                } else if (tuneTarget === 'left') {
+                    if (action === 'widen') boxPct.left = round1(clamp(boxPct.left - step, 0, 100 - boxPct.right - 10));
+                    if (action === 'narrow') boxPct.left = round1(clamp(boxPct.left + step, 0, 100 - boxPct.right - 10));
+                } else if (tuneTarget === 'right') {
+                    if (action === 'widen') boxPct.right = round1(clamp(boxPct.right - step, 0, 100 - boxPct.left - 10));
+                    if (action === 'narrow') boxPct.right = round1(clamp(boxPct.right + step, 0, 100 - boxPct.left - 10));
+                }
+
+                if (
+                    prev.top !== boxPct.top ||
+                    prev.bottom !== boxPct.bottom ||
+                    prev.left !== boxPct.left ||
+                    prev.right !== boxPct.right
+                ) {
+                    undoStack.push(prev);
+                    if (undoStack.length > 40) undoStack.shift();
+                    saveBoxPctToStorage(true);
+                }
+
+                syncUI();
+                render();
+            }
+
+            function getActiveTuneLabel() {
+                if (tuneTarget === 'top') return { name: '上邊', val: `${boxPct.top.toFixed(1)}%` };
+                if (tuneTarget === 'bottom') return { name: '下邊', val: `${boxPct.bottom.toFixed(1)}%` };
+                if (tuneTarget === 'left') return { name: '左邊', val: `${boxPct.left.toFixed(1)}%` };
+                if (tuneTarget === 'right') return { name: '右邊', val: `${boxPct.right.toFixed(1)}%` };
+                return { name: '兩側(對稱)', val: `左${boxPct.left.toFixed(1)}% / 右${boxPct.right.toFixed(1)}%` };
+            }
+
+            function syncUI() {
+                applyLayoutClasses();
+
+                const b = getBoxRect();
+                const m = getMarblePos();
+
+                btnToggleTunePanel.querySelector('span').textContent = isTunePanelOpen ? '關閉外框微調整面板' : '開啟外框微調整面板';
+                btnToggleTunePanel.className = isTunePanelOpen
+                    ? 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-rose-500 hover:bg-rose-400 text-white transition flex items-center gap-1.5 cursor-pointer shadow-sm'
+                    : 'px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-amber-500/90 hover:bg-amber-400 text-slate-950 transition flex items-center gap-1.5 cursor-pointer shadow-sm';
+
+                document.querySelectorAll('.target-btn').forEach(btn => {
+                    const isActive = btn.dataset.target === tuneTarget;
+                    const isSmall = btn.dataset.target === 'left' || btn.dataset.target === 'right';
+                    btn.className = `target-btn tune-btn py-2 rounded-lg ${isSmall ? 'text-xs' : 'text-sm'} font-bold cursor-pointer transition ${
+                        isActive
+                            ? 'bg-amber-500 text-slate-950 shadow'
+                            : 'bg-[#5a5a60] text-white hover:bg-[#6e6e75]'
+                    }`;
+                });
+
+                // 對象為「上」或「下」時，把「広」「狭」反灰禁用
+                const isVertical = tuneTarget === 'top' || tuneTarget === 'bottom';
+                btnTuneUp.disabled = !isVertical;
+                btnTuneDown.disabled = !isVertical;
+                btnTuneWiden.disabled = isVertical;
+                btnTuneNarrow.disabled = isVertical;
+
+                btnTuneUndo.disabled = undoStack.length === 0;
+                tuneStepBadge.textContent = `${tuneStep.toFixed(1)}%`;
+
+                const info = getActiveTuneLabel();
+                tuneStatusText.textContent = `外框微調整中　對象＝${info.name}　值＝${info.val}`;
+
+                document.querySelectorAll('.step-btn').forEach(btn => {
+                    const act = Number(btn.dataset.step) === tuneStep;
+                    btn.className = act
+                        ? 'step-btn px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-amber-500 text-slate-950 cursor-pointer transition'
+                        : 'step-btn px-2 py-0.5 text-[11px] font-mono font-bold rounded bg-slate-700 text-slate-200 hover:bg-slate-600 cursor-pointer transition';
+                });
+
+                dataTopPct.textContent = `${boxPct.top.toFixed(1)}%`;
+                dataTopPx.textContent = `(${Math.round(b.top)} px)`;
+                dataBottomPct.textContent = `${boxPct.bottom.toFixed(1)}%`;
+                dataBottomPx.textContent = `(${Math.round(b.bottom)} px)`;
+                dataLeftPct.textContent = `${boxPct.left.toFixed(1)}%`;
+                dataLeftPx.textContent = `(${Math.round(b.left)}px)`;
+                dataRightPct.textContent = `${boxPct.right.toFixed(1)}%`;
+                dataRightPx.textContent = `(${Math.round(b.right)}px)`;
+
+                const isSym = Math.abs(boxPct.left - boxPct.right) < 0.05;
+                dataBothPct.textContent = isSym ? `${boxPct.left.toFixed(1)}%` : `${boxPct.left.toFixed(1)}% / ${boxPct.right.toFixed(1)}%`;
+                dataBothStatus.textContent = isSym ? '(對稱)' : '(非對稱)';
+                boxSizeSummary.textContent = `${Math.round(b.width)} × ${Math.round(b.height)} px`;
+
+                sliderTopPct.value = boxPct.top;
+                sliderBottomPct.value = boxPct.bottom;
+                sliderBothPct.value = (boxPct.left + boxPct.right) / 2;
+
+                btnToggleGrid.textContent = `格線：${state.showGrid ? '開' : '關'}`;
+                toggleDiagonalGrid.checked = state.showDiagonalGrid;
+
+                angleSlider.value = state.angleDeg;
+                angleValue.textContent = `${state.angleDeg.toFixed(1)}°`;
+                marbleCoordText.textContent = `(${Math.round(m.x)}, ${Math.round(m.y)})`;
+                bounceSlider.value = state.bounces;
+                bounceValue.textContent = `${state.bounces} 次`;
+                radiusSlider.value = state.marbleRadius;
+                radiusValue.textContent = `${Math.round(state.marbleRadius)} px`;
+                toggleRadiusBounce.checked = state.useRadiusBounce;
+                toggleGuides.checked = state.showGuides;
+
+                bgOpacitySlider.value = Math.round(bgOpacity * 100);
+                bgOpacityVal.textContent = `${Math.round(bgOpacity * 100)}%`;
+                if (bgImage) {
+                    bgStatusBadge.textContent = `${bgImage.naturalWidth} × ${bgImage.naturalHeight}`;
+                    bgStatusBadge.className = 'text-[11px] font-mono font-semibold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                    btnClearBg.disabled = false;
+                    btnClearBg.className = 'px-3 py-2 rounded-xl text-sm font-semibold border border-rose-500/40 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 cursor-pointer transition';
+                    bgOpacitySlider.disabled = false;
+                } else {
+                    bgStatusBadge.textContent = '預設深色畫布';
+                    bgStatusBadge.className = 'text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700';
+                    btnClearBg.disabled = true;
+                    btnClearBg.className = 'px-3 py-2 rounded-xl text-sm font-semibold border border-slate-700 bg-slate-800/70 text-slate-500 cursor-not-allowed transition';
+                    bgOpacitySlider.disabled = true;
+                }
+            }
+
+            function computePath() {
+                const rad = (state.angleDeg * Math.PI) / 180;
+                let dx = Math.cos(rad);
+                let dy = -Math.sin(rad);
+
+                const b = getBoxRect();
+                const pad = state.useRadiusBounce
+                    ? Math.min(state.marbleRadius, b.width / 2 - 1, b.height / 2 - 1)
+                    : 0;
+
+                const minX = b.left + pad;
+                const maxX = b.right - pad;
+                const minY = b.top + pad;
+                const maxY = b.bottom - pad;
+
+                const start = getMarblePos();
+                let currX = clamp(start.x, minX, maxX);
+                let currY = clamp(start.y, minY, maxY);
+
+                const segments = [];
+                const hits = [];
+                let totalLength = 0;
+                const maxSegments = state.bounces + 1;
+                const EPS = 1e-6;
+
+                for (let i = 0; i < maxSegments; i++) {
+                    let bestT = Infinity;
+                    let hitWall = null;
+
+                    if (dx > EPS) {
+                        const t = (maxX - currX) / dx;
+                        if (t > EPS && t < bestT) { bestT = t; hitWall = 'right'; }
+                    }
+                    if (dx < -EPS) {
+                        const t = (minX - currX) / dx;
+                        if (t > EPS && t < bestT) { bestT = t; hitWall = 'left'; }
+                    }
+                    if (dy > EPS) {
+                        const t = (maxY - currY) / dy;
+                        if (t > EPS && t < bestT) { bestT = t; hitWall = 'bottom'; }
+                    }
+                    if (dy < -EPS) {
+                        const t = (minY - currY) / dy;
+                        if (t > EPS && t < bestT) { bestT = t; hitWall = 'top'; }
+                    }
+
+                    if (!hitWall || !isFinite(bestT)) break;
+
+                    const nextX = currX + dx * bestT;
+                    const nextY = currY + dy * bestT;
+                    segments.push({ x1: currX, y1: currY, x2: nextX, y2: nextY, len: bestT });
+                    totalLength += bestT;
+
+                    let incidenceDeg = 0;
+                    if (hitWall === 'left' || hitWall === 'right') {
+                        incidenceDeg = Math.abs((Math.atan2(dy, dx) * 180) / Math.PI);
+                        if (incidenceDeg > 90) incidenceDeg = 180 - incidenceDeg;
+                    } else {
+                        incidenceDeg = Math.abs((Math.atan2(dx, dy) * 180) / Math.PI);
+                        if (incidenceDeg > 90) incidenceDeg = 180 - incidenceDeg;
+                    }
+
+                    const hitInfo = { x: nextX, y: nextY, wall: hitWall, incidenceDeg, inDx: dx, inDy: dy };
+                    currX = nextX;
+                    currY = nextY;
+
+                    if (hitWall === 'left' || hitWall === 'right') dx = -dx;
+                    else dy = -dy;
+
+                    hitInfo.outDx = dx;
+                    hitInfo.outDy = dy;
+                    hits.push(hitInfo);
+                }
+
+                return { segments, hits, totalLength };
+            }
+
+            function wallName(wall) {
+                if (wall === 'right') return '右牆';
+                if (wall === 'left') return '左牆';
+                if (wall === 'top') return '上牆';
+                if (wall === 'bottom') return '下牆';
+                return '無';
+            }
+
+            function getAngleHandlePos() {
+                const m = getMarblePos();
+                const rad = (state.angleDeg * Math.PI) / 180;
+                const dist = 62 / scale;
+                return { x: m.x + Math.cos(rad) * dist, y: m.y - Math.sin(rad) * dist };
+            }
+
+            function getAnimatedMarblePos(pathData, dist) {
+                let remain = dist;
+                for (let i = 0; i < pathData.segments.length; i++) {
+                    const seg = pathData.segments[i];
+                    if (remain <= seg.len || i === pathData.segments.length - 1) {
+                        const t = seg.len > 0 ? clamp(remain / seg.len, 0, 1) : 0;
+                        return { x: seg.x1 + (seg.x2 - seg.x1) * t, y: seg.y1 + (seg.y2 - seg.y1) * t };
+                    }
+                    remain -= seg.len;
+                }
+                return getMarblePos();
+            }
+
+            function render() {
+                const rect = container.getBoundingClientRect();
+                ctx.clearRect(0, 0, rect.width, rect.height);
+
+                const b = getBoxRect();
+                const m = getMarblePos();
+                const pathData = computePath();
+                pathLengthVal.textContent = `${Math.round(pathData.totalLength)} px`;
+                firstHitVal.textContent = pathData.hits.length > 0 ? wallName(pathData.hits[0].wall) : '無';
+
+                ctx.save();
+                ctx.translate(offsetX, offsetY);
+                ctx.scale(scale, scale);
+
+                if (bgImage) {
+                    ctx.save();
+                    ctx.globalAlpha = bgOpacity;
+                    ctx.drawImage(bgImage, 0, 0, sceneW, sceneH);
+                    ctx.restore();
+                } else {
+                    ctx.fillStyle = '#1e293b';
+                    ctx.fillRect(0, 0, sceneW, sceneH);
+                }
+
+                if (state.showGrid) {
+                    drawBoxGrid(b);
+                }
+
+                ctx.save();
+                ctx.beginPath();
+                pathData.segments.forEach((seg, idx) => {
+                    if (idx === 0) ctx.moveTo(seg.x1, seg.y1);
+                    ctx.lineTo(seg.x2, seg.y2);
+                });
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 4 / scale;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.setLineDash([12 / scale, 8 / scale]);
+                ctx.stroke();
+                ctx.restore();
+
+                if (state.showGuides) {
+                    drawPhysicsGuides(pathData);
+                }
+
+                ctx.save();
+                ctx.strokeStyle = state.boxColor;
+                ctx.lineWidth = 3 / scale;
+                ctx.strokeRect(b.left, b.top, b.width, b.height);
+                ctx.restore();
+
+                if (isTunePanelOpen) {
+                    ctx.save();
+                    ctx.strokeStyle = '#f59e0b';
+                    ctx.lineWidth = 4.5 / scale;
+                    ctx.beginPath();
+                    if (tuneTarget === 'top') { ctx.moveTo(b.left, b.top); ctx.lineTo(b.right, b.top); }
+                    else if (tuneTarget === 'bottom') { ctx.moveTo(b.left, b.bottom); ctx.lineTo(b.right, b.bottom); }
+                    else if (tuneTarget === 'left') { ctx.moveTo(b.left, b.top); ctx.lineTo(b.left, b.bottom); }
+                    else if (tuneTarget === 'right') { ctx.moveTo(b.right, b.top); ctx.lineTo(b.right, b.bottom); }
+                    else if (tuneTarget === 'both') {
+                        ctx.moveTo(b.left, b.top); ctx.lineTo(b.left, b.bottom);
+                        ctx.moveTo(b.right, b.top); ctx.lineTo(b.right, b.bottom);
+                    }
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                if (!isAnimating) {
+                    const handle = getAngleHandlePos();
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(m.x, m.y);
+                    ctx.lineTo(handle.x, handle.y);
+                    ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)';
+                    ctx.lineWidth = 2 / scale;
+                    ctx.stroke();
+
+                    ctx.beginPath();
+                    ctx.arc(handle.x, handle.y, 12 / scale, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.25)';
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    ctx.arc(handle.x, handle.y, 7.5 / scale, 0, Math.PI * 2);
+                    ctx.fillStyle = '#38bdf8';
+                    ctx.fill();
+                    ctx.lineWidth = 2 / scale;
+                    ctx.strokeStyle = '#0f172a';
+                    ctx.stroke();
+                    ctx.restore();
+                }
+
+                drawMarble(m.x, m.y, isAnimating ? 0.35 : 1, false);
+
+                if (isAnimating) {
+                    const animPos = getAnimatedMarblePos(pathData, animProgress);
+                    drawMarble(animPos.x, animPos.y, 1, true);
+                }
+
+                ctx.restore();
+            }
+
+            function drawBoxGrid(b) {
+                const cols = 4;
+                const rows = 6;
+                const cw = b.width / cols;
+                const ch = b.height / rows;
+
+                ctx.save();
+                ctx.strokeStyle = state.boxColor;
+                ctx.globalAlpha = 0.42;
+                ctx.lineWidth = 1.1 / scale;
+
+                ctx.beginPath();
+                for (let c = 1; c < cols; c++) {
+                    const x = b.left + cw * c;
+                    ctx.moveTo(x, b.top);
+                    ctx.lineTo(x, b.bottom);
+                }
+                for (let r = 1; r < rows; r++) {
+                    const y = b.top + ch * r;
+                    ctx.moveTo(b.left, y);
+                    ctx.lineTo(b.right, y);
+                }
+                ctx.stroke();
+
+                if (state.showDiagonalGrid) {
+                    ctx.setLineDash([5 / scale, 5 / scale]);
+                    ctx.globalAlpha = 0.32;
+                    ctx.beginPath();
+                    for (let c = 0; c < cols; c++) {
+                        for (let r = 0; r < rows; r++) {
+                            const x1 = b.left + cw * c;
+                            const y1 = b.top + ch * r;
+                            const x2 = x1 + cw;
+                            const y2 = y1 + ch;
+                            ctx.moveTo(x1, y1);
+                            ctx.lineTo(x2, y2);
+                            ctx.moveTo(x2, y1);
+                            ctx.lineTo(x1, y2);
+                        }
+                    }
+                    ctx.stroke();
+                }
+                ctx.restore();
+            }
+
+            function drawMarble(x, y, alpha, highlight) {
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                if (highlight) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, state.marbleRadius + 6 / scale, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
+                    ctx.fill();
+                }
+                ctx.beginPath();
+                ctx.arc(x, y, state.marbleRadius, 0, Math.PI * 2);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
+                ctx.fill();
+                ctx.lineWidth = 3.8 / scale;
+                ctx.strokeStyle = '#ef4444';
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawPhysicsGuides(pathData) {
+                const normalLen = 54 / scale;
+                pathData.hits.forEach((hit) => {
+                    ctx.save();
+                    let nx = 0, ny = 0;
+                    if (hit.wall === 'right') nx = -1;
+                    else if (hit.wall === 'left') nx = 1;
+                    else if (hit.wall === 'top') ny = 1;
+                    else if (hit.wall === 'bottom') ny = -1;
+
+                    ctx.beginPath();
+                    ctx.moveTo(hit.x, hit.y);
+                    ctx.lineTo(hit.x + nx * normalLen, hit.y + ny * normalLen);
+                    ctx.strokeStyle = 'rgba(251, 146, 60, 0.9)';
+                    ctx.lineWidth = 1.6 / scale;
+                    ctx.setLineDash([5 / scale, 4 / scale]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
+
+                    const text = `${hit.incidenceDeg.toFixed(1)}°`;
+                    const lx = hit.x + nx * (normalLen + 14 / scale);
+                    const ly = hit.y + ny * (normalLen + 14 / scale);
+                    ctx.font = `700 ${11 / scale}px Inter, Noto Sans TC, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    const tw = ctx.measureText(text).width;
+                    ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+                    ctx.fillRect(lx - tw / 2 - 4 / scale, ly - 8 / scale, tw + 8 / scale, 16 / scale);
+                    ctx.fillStyle = '#fdba74';
+                    ctx.fillText(text, lx, ly);
+
+                    ctx.beginPath();
+                    ctx.arc(hit.x, hit.y, 4 / scale, 0, Math.PI * 2);
+                    ctx.fillStyle = '#fb923c';
+                    ctx.fill();
+                    ctx.restore();
+                });
+            }
+
+            function loadBackgroundFile(file) {
+                if (!file || !file.type.startsWith('image/')) {
+                    showToast('請上傳有效的圖片檔案（PNG / JPG / WebP）');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        stopAnimation();
+                        bgImage = img;
+                        sceneW = img.naturalWidth;
+                        sceneH = img.naturalHeight;
+                        syncUI();
+                        resizeCanvas();
+                        showToast('截圖已載入！方框範圍已維持原百分比設定');
+                    };
+                    img.src = ev.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+
+            function clearBackground() {
+                stopAnimation();
+                bgImage = null;
+                bgOpacity = 1.0;
+                sceneW = DEFAULT_SCENE_W;
+                sceneH = DEFAULT_SCENE_H;
+                imageUpload.value = '';
+                syncUI();
+                resizeCanvas();
+                showToast('已清除背景圖片（方框百分比保持不變）');
+            }
+
+            function stopAnimation() {
+                if (animationId) {
+                    cancelAnimationFrame(animationId);
+                    animationId = null;
+                }
+                isAnimating = false;
+                animProgress = 0;
+                btnLaunch.innerHTML = `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>模擬發射</span>`;
+            }
+
+            function animateLoop(ts) {
+                if (!isAnimating) return;
+                if (!animLastTime) animLastTime = ts;
+                const dt = (ts - animLastTime) / 1000;
+                animLastTime = ts;
+
+                const pathData = computePath();
+                const speed = Math.max(sceneW, sceneH) * 0.9;
+                animProgress += speed * dt;
+
+                if (animProgress >= pathData.totalLength) {
+                    stopAnimation();
+                    render();
+                    return;
+                }
+                render();
+                animationId = requestAnimationFrame(animateLoop);
+            }
+
+            function stopHold() {
+                clearTimeout(holdTimer);
+                clearInterval(holdInterval);
+                holdTimer = null;
+                holdInterval = null;
+            }
+
+            document.querySelectorAll('.tune-action-btn').forEach(btn => {
+                const action = btn.dataset.action;
+                const startHold = (e) => {
+                    if (btn.disabled) return;
+                    e.preventDefault();
+                    applyBoxTune(action);
+                    stopHold();
+                    holdTimer = setTimeout(() => {
+                        holdInterval = setInterval(() => {
+                            if (!btn.disabled) applyBoxTune(action);
+                        }, 75);
+                    }, 320);
+                };
+                btn.addEventListener('mousedown', startHold);
+                btn.addEventListener('touchstart', startHold, { passive: false });
+            });
+            window.addEventListener('mouseup', stopHold);
+            window.addEventListener('touchend', stopHold);
+            window.addEventListener('touchcancel', stopHold);
+
+            btnToggleTunePanel.addEventListener('click', () => {
+                lockCanvasFrame();
+                isTunePanelOpen = !isTunePanelOpen;
+                syncUI();
+                render();
+            });
+            btnDockMode.addEventListener('click', () => {
+                lockCanvasFrame();
+                tuneDockMode = tuneDockMode === 'side' ? 'bottom' : 'side';
+                syncUI();
+                render();
+            });
+            btnTuneClose.addEventListener('click', () => {
+                isTunePanelOpen = false;
+                syncUI();
+                render();
+            });
+            btnTuneUndo.addEventListener('click', () => {
+                if (undoStack.length > 0) {
+                    boxPct = undoStack.pop();
+                    saveBoxPctToStorage(true);
+                    syncUI();
+                    render();
+                }
+            });
+
+            document.querySelectorAll('.target-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    tuneTarget = btn.dataset.target;
+                    syncUI();
+                    render();
+                });
+            });
+
+            document.querySelectorAll('.step-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    tuneStep = Number(btn.dataset.step);
+                    syncUI();
+                });
+            });
+
+            document.querySelectorAll('.quick-tune-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    lockCanvasFrame();
+                    tuneTarget = btn.dataset.openTarget;
+                    isTunePanelOpen = true;
+                    syncUI();
+                    render();
+                });
+            });
+
+            sliderTopPct.addEventListener('input', (e) => {
+                boxPct.top = round1(clamp(Number(e.target.value), 0, 100 - boxPct.bottom - 10));
+                saveBoxPctToStorage(true);
+                syncUI();
+                render();
+            });
+            sliderBottomPct.addEventListener('input', (e) => {
+                boxPct.bottom = round1(clamp(Number(e.target.value), 0, 100 - boxPct.top - 10));
+                saveBoxPctToStorage(true);
+                syncUI();
+                render();
+            });
+            sliderBothPct.addEventListener('input', (e) => {
+                const v = round1(clamp(Number(e.target.value), 0, 40));
+                boxPct.left = v;
+                boxPct.right = v;
+                saveBoxPctToStorage(true);
+                syncUI();
+                render();
+            });
+
+            btnSaveSettings.addEventListener('click', () => saveBoxPctToStorage(false));
+            btnResetBoxDefault.addEventListener('click', () => {
+                pushUndoSnapshot();
+                boxPct = { ...DEFAULT_BOX_PCT };
+                saveBoxPctToStorage(true);
+                syncUI();
+                render();
+                showToast('方框範圍已恢復預設百分比');
+            });
+
+            btnToggleGrid.addEventListener('click', () => {
+                state.showGrid = !state.showGrid;
+                syncUI();
+                render();
+            });
+            toggleDiagonalGrid.addEventListener('change', (e) => {
+                state.showDiagonalGrid = e.target.checked;
+                render();
+            });
+
+            document.querySelectorAll('.box-color-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    state.boxColor = btn.dataset.color;
+                    render();
+                });
+            });
+
+            imageUpload.addEventListener('change', (e) => {
+                if (e.target.files && e.target.files[0]) loadBackgroundFile(e.target.files[0]);
+            });
+            btnClearBg.addEventListener('click', clearBackground);
+            bgOpacitySlider.addEventListener('input', (e) => {
+                bgOpacity = Number(e.target.value) / 100;
+                bgOpacityVal.textContent = `${e.target.value}%`;
+                render();
+            });
+
+            container.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                container.classList.add('drag-over');
+            });
+            container.addEventListener('dragleave', () => container.classList.remove('drag-over'));
+            container.addEventListener('drop', (e) => {
+                e.preventDefault();
+                container.classList.remove('drag-over');
+                if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    loadBackgroundFile(e.dataTransfer.files[0]);
+                }
+            });
+
+            btnLaunch.addEventListener('click', () => {
+                if (isAnimating) {
+                    stopAnimation();
+                    render();
+                } else {
+                    isAnimating = true;
+                    animProgress = 0;
+                    animLastTime = 0;
+                    btnLaunch.innerHTML = `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg><span>停止模擬</span>`;
+                    animationId = requestAnimationFrame(animateLoop);
+                }
+            });
+
+            btnCenterMarble.addEventListener('click', () => {
+                stopAnimation();
+                const b = getBoxRect();
+                setMarbleFromScenePos((b.left + b.right) / 2, b.top + b.height * 0.7);
+                syncUI();
+                render();
+            });
+
+            angleSlider.addEventListener('input', (e) => {
+                stopAnimation();
+                state.angleDeg = Number(e.target.value);
+                syncUI();
+                render();
+            });
+            btnAngleMinus.addEventListener('click', () => {
+                stopAnimation();
+                state.angleDeg = (state.angleDeg - 0.5 + 360) % 360;
+                syncUI();
+                render();
+            });
+            btnAnglePlus.addEventListener('click', () => {
+                stopAnimation();
+                state.angleDeg = (state.angleDeg + 0.5) % 360;
+                syncUI();
+                render();
+            });
+
+            bounceSlider.addEventListener('input', (e) => {
+                stopAnimation();
+                state.bounces = Number(e.target.value);
+                syncUI();
+                render();
+            });
+            radiusSlider.addEventListener('input', (e) => {
+                stopAnimation();
+                state.marbleRadius = Number(e.target.value);
+                syncUI();
+                render();
+            });
+            toggleRadiusBounce.addEventListener('change', (e) => {
+                stopAnimation();
+                state.useRadiusBounce = e.target.checked;
+                syncUI();
+                render();
+            });
+            toggleGuides.addEventListener('change', (e) => {
+                state.showGuides = e.target.checked;
+                render();
+            });
+
+            function handlePointerDown(clientX, clientY) {
+                const pt = clientToScene(clientX, clientY);
+                const m = getMarblePos();
+                const handle = getAngleHandlePos();
+
+                if (Math.hypot(pt.x - handle.x, pt.y - handle.y) <= 24 / scale) {
+                    dragTarget = 'angle';
+                    stopAnimation();
+                    return true;
+                }
+                if (Math.hypot(pt.x - m.x, pt.y - m.y) <= state.marbleRadius + 14 / scale) {
+                    dragTarget = 'marble';
+                    stopAnimation();
+                    return true;
+                }
+                return false;
+            }
+
+            function handlePointerMove(clientX, clientY) {
+                const pt = clientToScene(clientX, clientY);
+                const m = getMarblePos();
+
+                if (!dragTarget) {
+                    const handle = getAngleHandlePos();
+                    canvas.style.cursor = (
+                        Math.hypot(pt.x - handle.x, pt.y - handle.y) <= 24 / scale ||
+                        Math.hypot(pt.x - m.x, pt.y - m.y) <= state.marbleRadius + 14 / scale
+                    ) ? 'grab' : 'default';
+                    return;
+                }
+
+                if (dragTarget === 'marble') {
+                    canvas.style.cursor = 'grabbing';
+                    setMarbleFromScenePos(pt.x, pt.y);
+                    syncUI();
+                    render();
+                } else if (dragTarget === 'angle') {
+                    canvas.style.cursor = 'grabbing';
+                    const dx = pt.x - m.x;
+                    const dy = m.y - pt.y;
+                    if (Math.hypot(dx, dy) > 4 / scale) {
+                        let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+                        if (deg < 0) deg += 360;
+                        state.angleDeg = Math.round(deg * 2) / 2;
+                        syncUI();
+                        render();
+                    }
+                }
+            }
+
+            function handlePointerUp() { dragTarget = null; }
+
+            canvas.addEventListener('mousedown', (e) => {
+                if (handlePointerDown(e.clientX, e.clientY)) e.preventDefault();
+            });
+            window.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+            window.addEventListener('mouseup', handlePointerUp);
+
+            canvas.addEventListener('touchstart', (e) => {
+                if (e.touches.length > 0 && handlePointerDown(e.touches[0].clientX, e.touches[0].clientY)) {
+                    e.preventDefault();
+                }
+            }, { passive: false });
+            window.addEventListener('touchmove', (e) => {
+                if (dragTarget && e.touches.length > 0) {
+                    handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+                    e.preventDefault();
+                }
+            }, { passive: false });
+            window.addEventListener('touchend', handlePointerUp);
+            window.addEventListener('touchcancel', handlePointerUp);
+
+            window.addEventListener('resize', () => {
+                lockedContainerHeight = null;
+                container.style.height = '';
+                container.style.minHeight = '';
+                container.style.maxHeight = '';
+                syncUI();
+                resizeCanvas();
+            });
+
+            syncUI();
+            window.onload = function () {
+                resizeCanvas();
+            };
+        })();
+    </script>
+</body>
+</html>

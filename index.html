@@ -757,7 +757,7 @@
                     </div>
                     <div class="grid grid-cols-3 gap-1 pt-0.5">
                         <button type="button" id="fsEnemyRadiusMinus" class="fs-dock-btn h-7 text-[11px] font-bold" title="縮小選取的彈珠框">－</button>
-                        <input id="fsEnemyRadiusInput" type="number" min="6" max="360" step="1" value="32" title="直接輸入選取彈珠框半徑(px)" class="h-7 w-full rounded-md bg-black/45 border border-white/20 text-center font-mono font-bold text-red-400 text-[11px] focus:outline-none focus:border-red-400 px-0.5">
+                        <input id="fsEnemyRadiusInput" type="number" min="6" max="240" step="1" value="32" title="直接輸入選取彈珠框半徑(px)" class="h-7 w-full rounded-md bg-black/45 border border-white/20 text-center font-mono font-bold text-red-400 text-[11px] focus:outline-none focus:border-red-400 px-0.5">
                         <button type="button" id="fsEnemyRadiusPlus" class="fs-dock-btn h-7 text-[11px] font-bold" title="放大選取的彈珠框">＋</button>
                     </div>
                 </div>
@@ -777,6 +777,14 @@
             const DEFAULT_BOX_PCT = { top: 7.5, bottom: 26.5, left: 4.7, right: 4.7 };
             const DEFAULT_SCENE_W = 450;
             const DEFAULT_SCENE_H = 800;
+
+            // 【主彈珠半徑範圍設定】只需修改這裡，所有滑桿、按鈕與輸入框會自動同步
+            const MARBLE_RADIUS_MIN = 6;
+            const MARBLE_RADIUS_MAX = 120;
+
+            // 【敵人／額外彈珠框半徑範圍設定】只需修改這裡，所有按鈕與輸入框會自動同步
+            const ENEMY_RADIUS_MIN = 6;
+            const ENEMY_RADIUS_MAX = 300;
 
             let sceneW = DEFAULT_SCENE_W;
             let sceneH = DEFAULT_SCENE_H;
@@ -902,6 +910,14 @@
             const bounceValue = document.getElementById('bounceValue');
             const radiusSlider = document.getElementById('radiusSlider');
             const radiusInput = document.getElementById('radiusInput');
+            if (radiusSlider) {
+                radiusSlider.min = MARBLE_RADIUS_MIN;
+                radiusSlider.max = MARBLE_RADIUS_MAX;
+            }
+            if (radiusInput) {
+                radiusInput.min = MARBLE_RADIUS_MIN;
+                radiusInput.max = MARBLE_RADIUS_MAX;
+            }
             const btnEnterFullscreen = document.getElementById('btnEnterFullscreen');
             const btnExitFullscreen = document.getElementById('btnExitFullscreen');
             const toggleRadiusBounce = document.getElementById('toggleRadiusBounce');
@@ -923,6 +939,10 @@
             const fsBtnRadiusMinus = document.getElementById('fsBtnRadiusMinus');
             const fsBtnRadiusPlus = document.getElementById('fsBtnRadiusPlus');
             const fsRadiusInput = document.getElementById('fsRadiusInput');
+            if (fsRadiusInput) {
+                fsRadiusInput.min = MARBLE_RADIUS_MIN;
+                fsRadiusInput.max = MARBLE_RADIUS_MAX;
+            }
             const fsBtnClearLine = document.getElementById('fsBtnClearLine');
 
             // 新增：配置欄與敵人欄按鈕
@@ -935,6 +955,10 @@
             const fsEnemyRadiusMinus = document.getElementById('fsEnemyRadiusMinus');
             const fsEnemyRadiusPlus = document.getElementById('fsEnemyRadiusPlus');
             const fsEnemyRadiusInput = document.getElementById('fsEnemyRadiusInput');
+            if (fsEnemyRadiusInput) {
+                fsEnemyRadiusInput.min = ENEMY_RADIUS_MIN;
+                fsEnemyRadiusInput.max = ENEMY_RADIUS_MAX;
+            }
 
             const pathLengthVal = document.getElementById('pathLengthVal');
             const firstHitVal = document.getElementById('firstHitVal');
@@ -981,7 +1005,7 @@
                     if (raw) {
                         const parsed = JSON.parse(raw);
                         return {
-                            marbleRadius: typeof parsed.marbleRadius === 'number' ? clamp(parsed.marbleRadius, 6, 120) : 32,
+                            marbleRadius: typeof parsed.marbleRadius === 'number' ? clamp(parsed.marbleRadius, MARBLE_RADIUS_MIN, MARBLE_RADIUS_MAX) : 32,
                             bounces: typeof parsed.bounces === 'number' ? clamp(Math.round(parsed.bounces), 1, 10) : 3
                         };
                     }
@@ -1952,9 +1976,9 @@
                 stopAnimation();
                 const selExtra = forceMain ? null : getSelectedExtra();
                 if (selExtra) {
-                    selExtra.radius = clamp(selExtra.radius + delta, 6, 240);
+                    selExtra.radius = clamp(selExtra.radius + delta, ENEMY_RADIUS_MIN, ENEMY_RADIUS_MAX);
                 } else {
-                    state.marbleRadius = clamp(state.marbleRadius + delta, 6, 120);
+                    state.marbleRadius = clamp(state.marbleRadius + delta, MARBLE_RADIUS_MIN, MARBLE_RADIUS_MAX);
                     radiusInput.value = Math.round(state.marbleRadius);
                     radiusSlider.value = state.marbleRadius;
                     savePrefsToStorage();
@@ -1973,7 +1997,7 @@
                     const val = parseFloat(e.target.value);
                     if (!Number.isNaN(val)) {
                         stopAnimation();
-                        state.marbleRadius = clamp(val, 6, 120);
+                        state.marbleRadius = clamp(val, MARBLE_RADIUS_MIN, MARBLE_RADIUS_MAX);
                         radiusSlider.value = state.marbleRadius;
                         radiusInput.value = Math.round(state.marbleRadius);
                         savePrefsToStorage();
@@ -1982,7 +2006,7 @@
                 });
                 fsRadiusInput.addEventListener('change', (e) => {
                     const val = parseFloat(e.target.value);
-                    state.marbleRadius = Number.isNaN(val) ? 32 : clamp(val, 6, 120);
+                    state.marbleRadius = Number.isNaN(val) ? 32 : clamp(val, MARBLE_RADIUS_MIN, MARBLE_RADIUS_MAX);
                     fsRadiusInput.value = Math.round(state.marbleRadius);
                     radiusInput.value = Math.round(state.marbleRadius);
                     radiusSlider.value = state.marbleRadius;
@@ -1999,9 +2023,9 @@
                         stopAnimation();
                         const selExtra = getSelectedExtra();
                         if (selExtra) {
-                            selExtra.radius = clamp(val, 6, 240);
+                            selExtra.radius = clamp(val, ENEMY_RADIUS_MIN, ENEMY_RADIUS_MAX);
                         } else {
-                            state.marbleRadius = clamp(val, 6, 120);
+                            state.marbleRadius = clamp(val, MARBLE_RADIUS_MIN, MARBLE_RADIUS_MAX);
                             radiusSlider.value = state.marbleRadius;
                             radiusInput.value = Math.round(state.marbleRadius);
                             savePrefsToStorage();
@@ -2013,9 +2037,9 @@
                     const val = parseFloat(e.target.value);
                     const selExtra = getSelectedExtra();
                     if (selExtra) {
-                        selExtra.radius = Number.isNaN(val) ? 32 : clamp(val, 6, 240);
+                        selExtra.radius = Number.isNaN(val) ? 32 : clamp(val, ENEMY_RADIUS_MIN, ENEMY_RADIUS_MAX);
                     } else {
-                        state.marbleRadius = Number.isNaN(val) ? 32 : clamp(val, 6, 120);
+                        state.marbleRadius = Number.isNaN(val) ? 32 : clamp(val, MARBLE_RADIUS_MIN, MARBLE_RADIUS_MAX);
                         savePrefsToStorage();
                     }
                     syncUI();
@@ -2217,7 +2241,7 @@
             });
             radiusSlider.addEventListener('input', (e) => {
                 stopAnimation();
-                state.marbleRadius = clamp(Number(e.target.value), 6, 120);
+                state.marbleRadius = clamp(Number(e.target.value), MARBLE_RADIUS_MIN, MARBLE_RADIUS_MAX);
                 radiusInput.value = Math.round(state.marbleRadius);
                 savePrefsToStorage();
                 syncUI();
@@ -2227,7 +2251,7 @@
                 const val = parseFloat(e.target.value);
                 if (!Number.isNaN(val)) {
                     stopAnimation();
-                    state.marbleRadius = clamp(val, 6, 120);
+                    state.marbleRadius = clamp(val, MARBLE_RADIUS_MIN, MARBLE_RADIUS_MAX);
                     radiusSlider.value = state.marbleRadius;
                     savePrefsToStorage();
                     render();
@@ -2235,7 +2259,7 @@
             });
             radiusInput.addEventListener('change', (e) => {
                 const val = parseFloat(e.target.value);
-                state.marbleRadius = Number.isNaN(val) ? 32 : clamp(val, 6, 120);
+                state.marbleRadius = Number.isNaN(val) ? 32 : clamp(val, MARBLE_RADIUS_MIN, MARBLE_RADIUS_MAX);
                 radiusInput.value = Math.round(state.marbleRadius);
                 savePrefsToStorage();
                 syncUI();

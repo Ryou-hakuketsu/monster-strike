@@ -288,6 +288,12 @@
             border-color: rgba(254, 243, 199, 0.55);
         }
 
+        .fs-dock-btn.is-mode-active {
+            background: #0284c7;
+            color: #f8fafc;
+            border-color: rgba(125, 211, 252, 0.6);
+        }
+
         .fs-dock-btn.is-danger {
             background: rgba(225, 29, 72, 0.78);
             color: #fff;
@@ -295,6 +301,10 @@
         }
         .fs-dock-btn.is-danger:hover:not(:disabled) {
             background: rgba(244, 63, 94, 0.95);
+        }
+        .fs-dock-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
         }
     </style>
 </head>
@@ -637,17 +647,20 @@
     </button>
 
     <!-- 全螢幕模式下方操作面板 -->
-    <div id="fsBottomPanel" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[min(96vw,380px)] fs-dock-panel no-select overflow-hidden">
+    <div id="fsBottomPanel" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[min(96vw,430px)] fs-dock-panel no-select overflow-hidden">
         <!-- 頂部狀態列 -->
         <div class="flex items-center justify-between px-3 py-1 text-[10px] text-slate-300 bg-black/25 fs-dock-header">
             <span class="font-mono">
                 角 <strong id="fsAngleText" class="text-sky-300">47.0°</strong> · 反射 <strong id="fsBounceText" class="text-amber-300">3</strong> 次
             </span>
-            <span id="fsCoordText" class="font-mono text-slate-400">(0, 0)</span>
+            <div class="flex items-center gap-2">
+                <span id="fsCoordText" class="font-mono text-slate-400">(0, 0)</span>
+                <button type="button" id="fsBtnBackMain" class="hidden px-2 py-0.5 rounded bg-slate-600 hover:bg-slate-500 text-white font-bold text-[10px] cursor-pointer">返回</button>
+            </div>
         </div>
 
-        <!-- 主體四欄式按鈕區 -->
-        <div class="grid grid-cols-[1.45fr_0.75fr_0.75fr_0.65fr] items-stretch text-xs">
+        <!-- 主面板（模式一：含新增的「配置」欄：反 / 貫 / 設） -->
+        <div id="fsMainView" class="grid grid-cols-[1.45fr_0.75fr_0.75fr_0.65fr_0.65fr] items-stretch text-xs">
             <!-- 1. 円微調整（紅圈位置） -->
             <div class="fs-dock-divider flex flex-col">
                 <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide flex items-center justify-center gap-1.5">
@@ -693,12 +706,60 @@
                 </div>
             </div>
 
-            <!-- 4. 共（收合調整欄 / 截圖） -->
+            <!-- 4. 配置（新增：反 / 貫 / 設） -->
+            <div class="fs-dock-divider flex flex-col">
+                <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide">配置</div>
+                <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
+                    <button type="button" id="fsBtnTypeReflect" class="fs-dock-btn is-mode-active h-8 text-[11px]" title="反射模式">反</button>
+                    <button type="button" id="fsBtnTypePierce" class="fs-dock-btn h-8 text-[11px]" title="貫通模式">貫</button>
+                    <button type="button" id="fsBtnOpenEnemy" class="fs-dock-btn h-7 text-[11px]" title="設定敵人/額外彈珠框">設</button>
+                </div>
+            </div>
+
+            <!-- 5. 共（收合調整欄 / 截圖） -->
             <div class="flex flex-col">
                 <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide">共</div>
                 <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
                     <button type="button" id="fsBtnCollapsePanel" class="fs-dock-btn h-8 text-[11px]" title="收合調整欄">收合</button>
                     <label for="imageUpload" class="fs-dock-btn flex-1 min-h-[3.5rem] text-[11px] leading-tight text-center cursor-pointer" title="上傳截圖背景">截圖</label>
+                </div>
+            </div>
+        </div>
+
+        <!-- 敵人／額外彈珠框設定面板（模式二：按下「設」後轉換成此版面） -->
+        <div id="fsEnemyView" class="hidden grid grid-cols-[0.85fr_1.65fr] items-stretch text-xs">
+            <!-- 左欄：敵（增 / 減 / 消） -->
+            <div class="fs-dock-divider flex flex-col">
+                <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide">敵</div>
+                <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
+                    <button type="button" id="fsBtnEnemyAdd" class="fs-dock-btn h-8 text-xs" title="增加一顆新的彈珠框">增</button>
+                    <button type="button" id="fsBtnEnemyDel" class="fs-dock-btn h-8 text-xs" title="刪除目前選取的新增彈珠框">減</button>
+                    <button type="button" id="fsBtnEnemyClear" class="fs-dock-btn is-danger h-7 text-xs" title="清除所有新增的彈珠框">消</button>
+                </div>
+            </div>
+
+            <!-- 右欄：円微調整（針對選取的彈珠框進行位置與半徑微調） -->
+            <div class="flex flex-col">
+                <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide flex items-center justify-center gap-1.5">
+                    <span>円微調整</span>
+                    <span class="inline-block w-2.5 h-2.5 rounded-full border-2 border-red-400 bg-slate-900"></span>
+                </div>
+                <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
+                    <div class="grid grid-cols-3 gap-1">
+                        <button type="button" data-fs-move="left" class="fs-hold-btn fs-dock-btn h-8 text-xs">左</button>
+                        <button type="button" data-fs-move="up" class="fs-hold-btn fs-dock-btn h-8 text-xs">上</button>
+                        <button type="button" data-fs-move="right" class="fs-hold-btn fs-dock-btn h-8 text-xs">右</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1">
+                        <div></div>
+                        <button type="button" data-fs-move="down" class="fs-hold-btn fs-dock-btn h-8 text-xs">下</button>
+                        <div></div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1 pt-0.5">
+                        <button type="button" id="fsEnemyRadiusMinus" class="fs-dock-btn h-7 text-[11px] font-bold" title="縮小選取的彈珠框">－</button>
+                        <input id="fsEnemyRadiusInput" type="number" min="6" max="120" step="1" value="32" title="直接輸入選取彈珠框半徑(px)" class="h-7 w-full rounded-md bg-black/45 border border-white/20 text-center font-mono font-bold text-red-400 text-[11px] focus:outline-none focus:border-red-400 px-0.5">
+                        <button type="button" id="fsEnemyRadiusPlus" class="fs-dock-btn h-7 text-[11px] font-bold" title="放大選取的彈珠框">＋</button>
+                    </div>
                 </div>
             </div>
         </div>
@@ -733,11 +794,19 @@
             let tuneStep = 0.1;
 
             let isFsPanelCollapsed = false;
+            let fsPanelMode = 'main'; // 'main' | 'enemy'
+            let ballType = 'reflect'; // 'reflect' | 'pierce'
 
             let fsMoveStep = 3;
             let fsRotStep = 0.5;
 
             let lockedContainerHeight = null;
+
+            // 新增的敵人／額外彈珠框清單
+            // 每個元素格式: { id: number, pctX: number, pctY: number, radius: number }
+            let extraMarbles = [];
+            let nextExtraId = 1;
+            let selectedExtraId = null; // null 代表目前選取主彈珠
 
             let state = {
                 marblePctX: 50,
@@ -760,7 +829,8 @@
             let animProgress = 0;
             let animLastTime = 0;
 
-            let dragTarget = null;
+            let dragTarget = null; // 'marble' | 'angle' | 'extra'
+            let dragExtraId = null;
             let dragOffsetX = 0;
             let dragOffsetY = 0;
             let scale = 1;
@@ -840,6 +910,9 @@
             // 全螢幕底部面板元素
             const fsBottomPanel = document.getElementById('fsBottomPanel');
             const fsPanelRestoreBtn = document.getElementById('fsPanelRestoreBtn');
+            const fsMainView = document.getElementById('fsMainView');
+            const fsEnemyView = document.getElementById('fsEnemyView');
+            const fsBtnBackMain = document.getElementById('fsBtnBackMain');
             const fsAngleText = document.getElementById('fsAngleText');
             const fsBounceText = document.getElementById('fsBounceText');
             const fsCoordText = document.getElementById('fsCoordText');
@@ -851,6 +924,17 @@
             const fsBtnRadiusPlus = document.getElementById('fsBtnRadiusPlus');
             const fsRadiusInput = document.getElementById('fsRadiusInput');
             const fsBtnClearLine = document.getElementById('fsBtnClearLine');
+
+            // 新增：配置欄與敵人欄按鈕
+            const fsBtnTypeReflect = document.getElementById('fsBtnTypeReflect');
+            const fsBtnTypePierce = document.getElementById('fsBtnTypePierce');
+            const fsBtnOpenEnemy = document.getElementById('fsBtnOpenEnemy');
+            const fsBtnEnemyAdd = document.getElementById('fsBtnEnemyAdd');
+            const fsBtnEnemyDel = document.getElementById('fsBtnEnemyDel');
+            const fsBtnEnemyClear = document.getElementById('fsBtnEnemyClear');
+            const fsEnemyRadiusMinus = document.getElementById('fsEnemyRadiusMinus');
+            const fsEnemyRadiusPlus = document.getElementById('fsEnemyRadiusPlus');
+            const fsEnemyRadiusInput = document.getElementById('fsEnemyRadiusInput');
 
             const pathLengthVal = document.getElementById('pathLengthVal');
             const firstHitVal = document.getElementById('firstHitVal');
@@ -966,6 +1050,18 @@
                 return { x, y };
             }
 
+            function getExtraMarblePos(item) {
+                const b = getBoxRect();
+                const x = clamp((item.pctX / 100) * sceneW, b.left, b.right);
+                const y = clamp((item.pctY / 100) * sceneH, b.top, b.bottom);
+                return { x, y };
+            }
+
+            function getSelectedExtra() {
+                if (selectedExtraId === null) return null;
+                return extraMarbles.find(m => m.id === selectedExtraId) || null;
+            }
+
             function setMarbleFromScenePos(x, y) {
                 const b = getBoxRect();
                 const pad = state.useRadiusBounce
@@ -975,6 +1071,14 @@
                 const cy = clamp(y, b.top + pad, b.bottom - pad);
                 state.marblePctX = (cx / sceneW) * 100;
                 state.marblePctY = (cy / sceneH) * 100;
+            }
+
+            function setExtraFromScenePos(item, x, y) {
+                const b = getBoxRect();
+                const cx = clamp(x, b.left, b.right);
+                const cy = clamp(y, b.top, b.bottom);
+                item.pctX = (cx / sceneW) * 100;
+                item.pctY = (cy / sceneH) * 100;
             }
 
             function applyLayoutClasses() {
@@ -999,6 +1103,17 @@
 
                 fsBottomPanel.classList.toggle('is-collapsed', isFsPanelCollapsed);
                 fsPanelRestoreBtn.classList.toggle('is-visible', isFsPanelCollapsed);
+
+                // 切換全螢幕底部面板模式：main <-> enemy
+                if (fsPanelMode === 'enemy') {
+                    fsMainView.classList.add('hidden');
+                    fsEnemyView.classList.remove('hidden');
+                    fsBtnBackMain.classList.remove('hidden');
+                } else {
+                    fsEnemyView.classList.add('hidden');
+                    fsMainView.classList.remove('hidden');
+                    fsBtnBackMain.classList.add('hidden');
+                }
             }
 
             function resizeCanvas() {
@@ -1093,6 +1208,9 @@
 
                 const b = getBoxRect();
                 const m = getMarblePos();
+                const selExtra = getSelectedExtra();
+                const activePos = selExtra ? getExtraMarblePos(selExtra) : m;
+                const activeRadius = selExtra ? selExtra.radius : state.marbleRadius;
 
                 btnToggleTunePanel.querySelector('span').textContent = isTunePanelOpen ? '關閉外框微調整面板' : '開啟外框微調整面板';
                 btnToggleTunePanel.className = isTunePanelOpen
@@ -1163,13 +1281,32 @@
                 fsAngleText.textContent = state.hasPath ? `${state.angleDeg.toFixed(1)}°` : '--°';
                 fsBounceText.textContent = `${state.bounces}`;
                 fsBounceBadge.textContent = `${state.bounces}回`;
-                fsCoordText.textContent = `(${Math.round(m.x)}, ${Math.round(m.y)})`;
+                fsCoordText.textContent = selExtra
+                    ? `敵#${selExtra.id} (${Math.round(activePos.x)}, ${Math.round(activePos.y)})`
+                    : `(${Math.round(m.x)}, ${Math.round(m.y)})`;
+
                 if (fsBtnClearLine) {
                     fsBtnClearLine.disabled = !state.hasPath;
                     fsBtnClearLine.style.opacity = state.hasPath ? '1' : '0.45';
                 }
                 if (fsRadiusInput && document.activeElement !== fsRadiusInput) {
                     fsRadiusInput.value = Math.round(state.marbleRadius);
+                }
+                if (fsEnemyRadiusInput && document.activeElement !== fsEnemyRadiusInput) {
+                    fsEnemyRadiusInput.value = Math.round(activeRadius);
+                }
+
+                // 反 / 貫 高亮
+                if (fsBtnTypeReflect && fsBtnTypePierce) {
+                    fsBtnTypeReflect.classList.toggle('is-mode-active', ballType === 'reflect');
+                    fsBtnTypePierce.classList.toggle('is-mode-active', ballType === 'pierce');
+                }
+                // 減 / 消 按鈕可用狀態
+                if (fsBtnEnemyDel) {
+                    fsBtnEnemyDel.disabled = !selExtra;
+                }
+                if (fsBtnEnemyClear) {
+                    fsBtnEnemyClear.disabled = extraMarbles.length === 0;
                 }
 
                 bgOpacitySlider.value = Math.round(bgOpacity * 100);
@@ -1433,6 +1570,13 @@
                     ctx.restore();
                 }
 
+                // 繪製透過「增」功能新增的彈珠框
+                extraMarbles.forEach(item => {
+                    const pos = getExtraMarblePos(item);
+                    const isSelected = item.id === selectedExtraId;
+                    drawExtraMarble(pos.x, pos.y, item.radius, item.id, isSelected);
+                });
+
                 if (!isAnimating && state.hasPath) {
                     const handle = getAngleHandlePos();
                     ctx.save();
@@ -1458,7 +1602,7 @@
                     ctx.restore();
                 }
 
-                drawMarble(m.x, m.y, isAnimating ? 0.35 : 1, false);
+                drawMarble(m.x, m.y, isAnimating ? 0.35 : 1, selectedExtraId === null);
 
                 if (isAnimating && state.hasPath) {
                     const animPos = getAnimatedMarblePos(pathData, animProgress);
@@ -1516,11 +1660,14 @@
             function drawMarble(x, y, alpha, highlight) {
                 ctx.save();
                 ctx.globalAlpha = alpha;
-                if (highlight) {
+                if (highlight && fsPanelMode === 'enemy') {
                     ctx.beginPath();
-                    ctx.arc(x, y, state.marbleRadius + 6 / scale, 0, Math.PI * 2);
-                    ctx.fillStyle = 'rgba(239, 68, 68, 0.25)';
-                    ctx.fill();
+                    ctx.arc(x, y, state.marbleRadius + 5 / scale, 0, Math.PI * 2);
+                    ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)';
+                    ctx.lineWidth = 2 / scale;
+                    ctx.setLineDash([5 / scale, 4 / scale]);
+                    ctx.stroke();
+                    ctx.setLineDash([]);
                 }
                 ctx.beginPath();
                 ctx.arc(x, y, state.marbleRadius, 0, Math.PI * 2);
@@ -1529,6 +1676,30 @@
                 ctx.lineWidth = 3.8 / scale;
                 ctx.strokeStyle = '#ef4444';
                 ctx.stroke();
+                ctx.restore();
+            }
+
+            function drawExtraMarble(x, y, radius, id, isSelected) {
+                ctx.save();
+                if (isSelected) {
+                    ctx.beginPath();
+                    ctx.arc(x, y, radius + 6 / scale, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+                    ctx.fill();
+                }
+                ctx.beginPath();
+                ctx.arc(x, y, radius, 0, Math.PI * 2);
+                ctx.fillStyle = isSelected ? 'rgba(56, 189, 248, 0.18)' : 'rgba(250, 204, 21, 0.12)';
+                ctx.fill();
+                ctx.lineWidth = (isSelected ? 3.8 : 3.0) / scale;
+                ctx.strokeStyle = isSelected ? '#38bdf8' : '#facc15';
+                ctx.stroke();
+
+                ctx.font = `700 ${Math.max(10, Math.round(12 / scale))}px Inter, Noto Sans TC, sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = isSelected ? '#e0f2fe' : '#fef08a';
+                ctx.fillText(String(id), x, y);
                 ctx.restore();
             }
 
@@ -1652,16 +1823,28 @@
                 bindHoldAction(btn, () => applyBoxTune(action), 75);
             });
 
-            function nudgeMarble(dir) {
+            function nudgeActiveMarble(dir) {
                 stopAnimation();
-                const m = getMarblePos();
-                let nx = m.x;
-                let ny = m.y;
-                if (dir === 'left') nx -= fsMoveStep;
-                if (dir === 'right') nx += fsMoveStep;
-                if (dir === 'up') ny -= fsMoveStep;
-                if (dir === 'down') ny += fsMoveStep;
-                setMarbleFromScenePos(nx, ny);
+                const selExtra = getSelectedExtra();
+                if (selExtra) {
+                    const pos = getExtraMarblePos(selExtra);
+                    let nx = pos.x;
+                    let ny = pos.y;
+                    if (dir === 'left') nx -= fsMoveStep;
+                    if (dir === 'right') nx += fsMoveStep;
+                    if (dir === 'up') ny -= fsMoveStep;
+                    if (dir === 'down') ny += fsMoveStep;
+                    setExtraFromScenePos(selExtra, nx, ny);
+                } else {
+                    const m = getMarblePos();
+                    let nx = m.x;
+                    let ny = m.y;
+                    if (dir === 'left') nx -= fsMoveStep;
+                    if (dir === 'right') nx += fsMoveStep;
+                    if (dir === 'up') ny -= fsMoveStep;
+                    if (dir === 'down') ny += fsMoveStep;
+                    setMarbleFromScenePos(nx, ny);
+                }
                 syncUI();
                 render();
             }
@@ -1680,10 +1863,70 @@
             }
 
             document.querySelectorAll('[data-fs-move]').forEach(btn => {
-                bindHoldAction(btn, () => nudgeMarble(btn.dataset.fsMove), 60);
+                bindHoldAction(btn, () => nudgeActiveMarble(btn.dataset.fsMove), 60);
             });
             document.querySelectorAll('[data-fs-rot]').forEach(btn => {
                 bindHoldAction(btn, () => rotateAngle(btn.dataset.fsRot), 55);
+            });
+
+            // 配置欄按鈕：反 / 貫 / 設
+            fsBtnTypeReflect.addEventListener('click', () => {
+                ballType = 'reflect';
+                syncUI();
+                showToast('已切換為：反射');
+            });
+            fsBtnTypePierce.addEventListener('click', () => {
+                ballType = 'pierce';
+                syncUI();
+                showToast('已切換為：貫通');
+            });
+            fsBtnOpenEnemy.addEventListener('click', () => {
+                fsPanelMode = 'enemy';
+                syncUI();
+                render();
+            });
+            fsBtnBackMain.addEventListener('click', () => {
+                fsPanelMode = 'main';
+                syncUI();
+                render();
+            });
+
+            // 敵人／額外彈珠框按鈕：增 / 減 / 消
+            fsBtnEnemyAdd.addEventListener('click', () => {
+                const offset = ((extraMarbles.length % 5) - 2) * 6;
+                const newItem = {
+                    id: nextExtraId++,
+                    pctX: clamp(50 + offset, 15, 85),
+                    pctY: clamp(40 + ((extraMarbles.length * 4) % 20), 20, 70),
+                    radius: state.marbleRadius
+                };
+                extraMarbles.push(newItem);
+                selectedExtraId = newItem.id;
+                syncUI();
+                render();
+                showToast(`已新增彈珠框 #${newItem.id}`);
+            });
+
+            fsBtnEnemyDel.addEventListener('click', () => {
+                if (selectedExtraId === null) {
+                    showToast('請先點選要刪除的新增彈珠框');
+                    return;
+                }
+                const targetId = selectedExtraId;
+                extraMarbles = extraMarbles.filter(item => item.id !== targetId);
+                selectedExtraId = null;
+                syncUI();
+                render();
+                showToast(`已刪除彈珠框 #${targetId}`);
+            });
+
+            fsBtnEnemyClear.addEventListener('click', () => {
+                if (extraMarbles.length === 0) return;
+                extraMarbles = [];
+                selectedExtraId = null;
+                syncUI();
+                render();
+                showToast('已清除所有新增的彈珠框');
             });
 
             // 消除當前模擬線按鈕
@@ -1705,18 +1948,26 @@
                 syncUI();
             });
 
-            function adjustMarbleRadius(delta) {
+            function adjustActiveRadius(delta, forceMain = false) {
                 stopAnimation();
-                state.marbleRadius = clamp(state.marbleRadius + delta, 6, 120);
-                radiusInput.value = Math.round(state.marbleRadius);
-                radiusSlider.value = state.marbleRadius;
-                if (fsRadiusInput) fsRadiusInput.value = Math.round(state.marbleRadius);
-                savePrefsToStorage();
+                const selExtra = forceMain ? null : getSelectedExtra();
+                if (selExtra) {
+                    selExtra.radius = clamp(selExtra.radius + delta, 6, 120);
+                } else {
+                    state.marbleRadius = clamp(state.marbleRadius + delta, 6, 120);
+                    radiusInput.value = Math.round(state.marbleRadius);
+                    radiusSlider.value = state.marbleRadius;
+                    savePrefsToStorage();
+                }
                 syncUI();
                 render();
             }
-            bindHoldAction(fsBtnRadiusMinus, () => adjustMarbleRadius(-1), 60);
-            bindHoldAction(fsBtnRadiusPlus, () => adjustMarbleRadius(1), 60);
+
+            bindHoldAction(fsBtnRadiusMinus, () => adjustActiveRadius(-1, true), 60);
+            bindHoldAction(fsBtnRadiusPlus, () => adjustActiveRadius(1, true), 60);
+            bindHoldAction(fsEnemyRadiusMinus, () => adjustActiveRadius(-1, false), 60);
+            bindHoldAction(fsEnemyRadiusPlus, () => adjustActiveRadius(1, false), 60);
+
             if (fsRadiusInput) {
                 fsRadiusInput.addEventListener('input', (e) => {
                     const val = parseFloat(e.target.value);
@@ -1736,6 +1987,38 @@
                     radiusInput.value = Math.round(state.marbleRadius);
                     radiusSlider.value = state.marbleRadius;
                     savePrefsToStorage();
+                    syncUI();
+                    render();
+                });
+            }
+
+            if (fsEnemyRadiusInput) {
+                fsEnemyRadiusInput.addEventListener('input', (e) => {
+                    const val = parseFloat(e.target.value);
+                    if (!Number.isNaN(val)) {
+                        stopAnimation();
+                        const selExtra = getSelectedExtra();
+                        if (selExtra) {
+                            selExtra.radius = clamp(val, 6, 120);
+                        } else {
+                            state.marbleRadius = clamp(val, 6, 120);
+                            radiusSlider.value = state.marbleRadius;
+                            radiusInput.value = Math.round(state.marbleRadius);
+                            savePrefsToStorage();
+                        }
+                        render();
+                    }
+                });
+                fsEnemyRadiusInput.addEventListener('change', (e) => {
+                    const val = parseFloat(e.target.value);
+                    const nextVal = Number.isNaN(val) ? 32 : clamp(val, 6, 120);
+                    const selExtra = getSelectedExtra();
+                    if (selExtra) {
+                        selExtra.radius = nextVal;
+                    } else {
+                        state.marbleRadius = nextVal;
+                        savePrefsToStorage();
+                    }
                     syncUI();
                     render();
                 });
@@ -1975,6 +2258,7 @@
             function exitFullscreenMode() {
                 document.body.classList.remove('fullscreen-mode');
                 isFsPanelCollapsed = false;
+                fsPanelMode = 'main';
                 lockedContainerHeight = null;
                 container.style.height = '';
                 container.style.minHeight = '';
@@ -2006,6 +2290,7 @@
                 const pt = clientToScene(clientX, clientY);
                 const m = getMarblePos();
 
+                // 優先檢查角度拖曳點
                 if (state.hasPath) {
                     const handle = getAngleHandlePos();
                     if (Math.hypot(pt.x - handle.x, pt.y - handle.y) <= 24 / scale) {
@@ -2015,17 +2300,38 @@
                     }
                 }
 
+                // 檢查是否點到新增的彈珠框（由最上層開始檢查）
+                for (let i = extraMarbles.length - 1; i >= 0; i--) {
+                    const item = extraMarbles[i];
+                    const pos = getExtraMarblePos(item);
+                    if (Math.hypot(pt.x - pos.x, pt.y - pos.y) <= item.radius + 10 / scale) {
+                        selectedExtraId = item.id;
+                        dragTarget = 'extra';
+                        dragExtraId = item.id;
+                        dragOffsetX = pos.x - pt.x;
+                        dragOffsetY = pos.y - pt.y;
+                        stopAnimation();
+                        syncUI();
+                        render();
+                        return true;
+                    }
+                }
+
+                // 檢查主彈珠
                 if (Math.hypot(pt.x - m.x, pt.y - m.y) <= state.marbleRadius + 14 / scale) {
+                    selectedExtraId = null;
                     dragTarget = 'marble';
                     dragOffsetX = m.x - pt.x;
                     dragOffsetY = m.y - pt.y;
                     stopAnimation();
+                    syncUI();
+                    render();
                     return true;
                 }
 
                 if (!state.hasPath) {
                     const dx = pt.x - m.x;
-                    const dy = m.y - pt.y;
+                    const dy = pt.y - m.y;
                     if (Math.hypot(dx, dy) > 4 / scale) {
                         let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
                         if (deg < 0) deg += 360;
@@ -2047,14 +2353,27 @@
 
                 if (!dragTarget) {
                     const handle = state.hasPath ? getAngleHandlePos() : null;
+                    const hitExtra = extraMarbles.some(item => {
+                        const pos = getExtraMarblePos(item);
+                        return Math.hypot(pt.x - pos.x, pt.y - pos.y) <= item.radius + 10 / scale;
+                    });
                     canvas.style.cursor = (
                         (handle && Math.hypot(pt.x - handle.x, pt.y - handle.y) <= 24 / scale) ||
+                        hitExtra ||
                         Math.hypot(pt.x - m.x, pt.y - m.y) <= state.marbleRadius + 14 / scale
                     ) ? 'grab' : (!state.hasPath ? 'crosshair' : 'default');
                     return;
                 }
 
-                if (dragTarget === 'marble') {
+                if (dragTarget === 'extra' && dragExtraId !== null) {
+                    const item = extraMarbles.find(e => e.id === dragExtraId);
+                    if (item) {
+                        canvas.style.cursor = 'grabbing';
+                        setExtraFromScenePos(item, pt.x + dragOffsetX, pt.y + dragOffsetY);
+                        syncUI();
+                        render();
+                    }
+                } else if (dragTarget === 'marble') {
                     canvas.style.cursor = 'grabbing';
                     setMarbleFromScenePos(pt.x + dragOffsetX, pt.y + dragOffsetY);
                     syncUI();
@@ -2073,7 +2392,10 @@
                 }
             }
 
-            function handlePointerUp() { dragTarget = null; }
+            function handlePointerUp() {
+                dragTarget = null;
+                dragExtraId = null;
+            }
 
             canvas.addEventListener('mousedown', (e) => {
                 if (handlePointerDown(e.clientX, e.clientY)) e.preventDefault();

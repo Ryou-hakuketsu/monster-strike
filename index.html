@@ -165,8 +165,16 @@
             display: none;
         }
 
-        body.fullscreen-mode #fsBottomPanel {
+        body.fullscreen-mode #fsBottomPanel:not(.is-collapsed) {
             display: block;
+        }
+
+        #fsPanelRestoreBtn {
+            display: none;
+        }
+
+        body.fullscreen-mode #fsPanelRestoreBtn.is-visible {
+            display: inline-flex;
         }
 
         input[type="number"]::-webkit-inner-spin-button,
@@ -300,7 +308,7 @@
                 彈珠反射路徑模擬器
             </h1>
             <p class="text-xs sm:text-sm text-slate-400 mt-1">
-                專為《怪物彈珠》等遊戲手機截圖設計：方框採百分比記憶不重置、禁止拖移誤觸，使用按鈕精準微調
+                專為《怪物彈珠》等遊戲手機截圖設計：方框、彈珠半徑與反彈次數自動記憶不重置，使用按鈕精準微調
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
@@ -622,6 +630,12 @@
         </button>
     </div>
 
+    <!-- 全螢幕模式收合後的重新開啟按鈕 -->
+    <button id="fsPanelRestoreBtn" type="button" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 items-center gap-1.5 px-4 py-2 rounded-full bg-slate-900/90 hover:bg-slate-800 text-amber-300 border border-amber-400/50 text-xs font-bold shadow-2xl backdrop-blur-md cursor-pointer transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+        <span>開啟調整欄</span>
+    </button>
+
     <!-- 全螢幕模式下方操作面板 -->
     <div id="fsBottomPanel" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[min(96vw,380px)] fs-dock-panel no-select overflow-hidden">
         <!-- 頂部狀態列 -->
@@ -679,11 +693,11 @@
                 </div>
             </div>
 
-            <!-- 4. 共（輔助 / 關閉） -->
+            <!-- 4. 共（收合調整欄 / 截圖） -->
             <div class="flex flex-col">
                 <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide">共</div>
                 <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
-                    <button type="button" id="fsBtnToggleGrid" class="fs-dock-btn h-8 text-[11px]" title="切換格線">格</button>
+                    <button type="button" id="fsBtnCollapsePanel" class="fs-dock-btn h-8 text-[11px]" title="收合調整欄">收合</button>
                     <label for="imageUpload" class="fs-dock-btn flex-1 min-h-[3.5rem] text-[11px] leading-tight text-center cursor-pointer" title="上傳截圖背景">截圖</label>
                 </div>
             </div>
@@ -698,6 +712,7 @@
             'use strict';
 
             const STORAGE_KEY = 'marble_reflection_box_settings_v2';
+            const PREFS_STORAGE_KEY = 'marble_reflection_prefs_v1';
             const DEFAULT_BOX_PCT = { top: 7.5, bottom: 26.5, left: 4.7, right: 4.7 };
             const DEFAULT_SCENE_W = 450;
             const DEFAULT_SCENE_H = 800;
@@ -709,12 +724,15 @@
             let bgOpacity = 1.0;
 
             let boxPct = loadSavedBoxPct();
+            let savedPrefs = loadSavedPrefs();
             let undoStack = [];
 
             let isTunePanelOpen = false;
             let tuneDockMode = 'side'; // 'side' | 'bottom'
             let tuneTarget = 'top';    // 'top' | 'bottom' | 'left' | 'right' | 'both'
             let tuneStep = 0.1;
+
+            let isFsPanelCollapsed = false;
 
             let fsMoveStep = 3;
             let fsRotStep = 0.5;
@@ -724,12 +742,12 @@
             let state = {
                 marblePctX: 50,
                 marblePctY: 62,
-                marbleRadius: 32,
+                marbleRadius: savedPrefs.marbleRadius,
                 angleDeg: 47,
-                bounces: 3,
-                hasPath: true,          // 是否顯示模擬線
-                gridCols: 6,            // 預設 6x6
-                gridRows: 6,            // 預設 6x6
+                bounces: savedPrefs.bounces,
+                hasPath: true,
+                gridCols: 6,
+                gridRows: 6,
                 showGuides: false,
                 useRadiusBounce: false,
                 showGrid: true,
@@ -820,13 +838,15 @@
             const toggleGuides = document.getElementById('toggleGuides');
 
             // 全螢幕底部面板元素
+            const fsBottomPanel = document.getElementById('fsBottomPanel');
+            const fsPanelRestoreBtn = document.getElementById('fsPanelRestoreBtn');
             const fsAngleText = document.getElementById('fsAngleText');
             const fsBounceText = document.getElementById('fsBounceText');
             const fsCoordText = document.getElementById('fsCoordText');
             const fsBounceBadge = document.getElementById('fsBounceBadge');
             const fsBtnBouncePlus = document.getElementById('fsBtnBouncePlus');
             const fsBtnBounceMinus = document.getElementById('fsBtnBounceMinus');
-            const fsBtnToggleGrid = document.getElementById('fsBtnToggleGrid');
+            const fsBtnCollapsePanel = document.getElementById('fsBtnCollapsePanel');
             const fsBtnRadiusMinus = document.getElementById('fsBtnRadiusMinus');
             const fsBtnRadiusPlus = document.getElementById('fsBtnRadiusPlus');
             const fsRadiusInput = document.getElementById('fsRadiusInput');
@@ -871,10 +891,38 @@
                 return { ...DEFAULT_BOX_PCT };
             }
 
+            function loadSavedPrefs() {
+                try {
+                    const raw = localStorage.getItem(PREFS_STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        return {
+                            marbleRadius: typeof parsed.marbleRadius === 'number' ? clamp(parsed.marbleRadius, 6, 120) : 32,
+                            bounces: typeof parsed.bounces === 'number' ? clamp(Math.round(parsed.bounces), 1, 10) : 3
+                        };
+                    }
+                } catch (err) {
+                    console.warn('無法讀取彈珠設定:', err);
+                }
+                return { marbleRadius: 32, bounces: 3 };
+            }
+
+            function savePrefsToStorage() {
+                try {
+                    localStorage.setItem(PREFS_STORAGE_KEY, JSON.stringify({
+                        marbleRadius: state.marbleRadius,
+                        bounces: state.bounces
+                    }));
+                } catch (err) {
+                    console.warn('無法寫入彈珠設定:', err);
+                }
+            }
+
             function saveBoxPctToStorage(silent = true) {
                 try {
                     localStorage.setItem(STORAGE_KEY, JSON.stringify(boxPct));
-                    if (!silent) showToast('已將方框百分比設定儲存至瀏覽器');
+                    savePrefsToStorage();
+                    if (!silent) showToast('已將方框、彈珠半徑與反彈次數儲存至瀏覽器');
                 } catch (err) {
                     console.warn('無法寫入 localStorage 設定:', err);
                 }
@@ -948,6 +996,9 @@
                     btnDockMode.textContent = '側';
                     document.body.classList.toggle('pb-36', isTunePanelOpen);
                 }
+
+                fsBottomPanel.classList.toggle('is-collapsed', isFsPanelCollapsed);
+                fsPanelRestoreBtn.classList.toggle('is-visible', isFsPanelCollapsed);
             }
 
             function resizeCanvas() {
@@ -1113,7 +1164,6 @@
                 fsBounceText.textContent = `${state.bounces}`;
                 fsBounceBadge.textContent = `${state.bounces}回`;
                 fsCoordText.textContent = `(${Math.round(m.x)}, ${Math.round(m.y)})`;
-                fsBtnToggleGrid.classList.toggle('is-step-active', state.showGrid);
                 if (fsBtnClearLine) {
                     fsBtnClearLine.disabled = !state.hasPath;
                     fsBtnClearLine.style.opacity = state.hasPath ? '1' : '0.45';
@@ -1222,7 +1272,6 @@
                 return { segments, hits, totalLength, dx0, dy0 };
             }
 
-            // 計算射線與原始方框邊界的交點（用於第一條線的頭尾延伸線）
             function intersectRayWithBox(ox, oy, dx, dy, b) {
                 const EPS = 1e-6;
                 let bestT = Infinity;
@@ -1303,44 +1352,58 @@
                 }
 
                 if (state.hasPath && pathData.segments.length > 0) {
-                    // 第一條線頭尾延伸線（如圖圈起處）
                     const firstSeg = pathData.segments[0];
                     const backHit = intersectRayWithBox(firstSeg.x1, firstSeg.y1, -pathData.dx0, -pathData.dy0, b);
                     const extOutLen = 44 / scale;
                     const frontExtX = firstSeg.x2 + pathData.dx0 * extOutLen;
                     const frontExtY = firstSeg.y2 + pathData.dy0 * extOutLen;
 
+                    // 第一條線頭尾延伸線
                     ctx.save();
                     ctx.strokeStyle = 'rgba(226, 232, 240, 0.72)';
                     ctx.lineWidth = 2.6 / scale;
                     ctx.lineCap = 'round';
                     ctx.setLineDash([8 / scale, 6 / scale]);
                     ctx.beginPath();
-                    // 尾部往後延伸到邊界
                     if (backHit) {
                         ctx.moveTo(firstSeg.x1, firstSeg.y1);
                         ctx.lineTo(backHit.x, backHit.y);
                     }
-                    // 頭部穿過反彈點往外延伸
                     ctx.moveTo(firstSeg.x2, firstSeg.y2);
                     ctx.lineTo(frontExtX, frontExtY);
                     ctx.stroke();
                     ctx.restore();
 
-                    // 主反射路徑
+                    // 第一條模擬線：以實線顯示
                     ctx.save();
                     ctx.beginPath();
-                    pathData.segments.forEach((seg, idx) => {
-                        if (idx === 0) ctx.moveTo(seg.x1, seg.y1);
-                        ctx.lineTo(seg.x2, seg.y2);
-                    });
+                    ctx.moveTo(firstSeg.x1, firstSeg.y1);
+                    ctx.lineTo(firstSeg.x2, firstSeg.y2);
                     ctx.strokeStyle = '#38bdf8';
                     ctx.lineWidth = 4 / scale;
                     ctx.lineCap = 'round';
                     ctx.lineJoin = 'round';
-                    ctx.setLineDash([12 / scale, 8 / scale]);
+                    ctx.setLineDash([]);
                     ctx.stroke();
                     ctx.restore();
+
+                    // 經過反彈後的線段：以虛線顯示
+                    if (pathData.segments.length > 1) {
+                        ctx.save();
+                        ctx.beginPath();
+                        for (let i = 1; i < pathData.segments.length; i++) {
+                            const seg = pathData.segments[i];
+                            if (i === 1) ctx.moveTo(seg.x1, seg.y1);
+                            ctx.lineTo(seg.x2, seg.y2);
+                        }
+                        ctx.strokeStyle = '#38bdf8';
+                        ctx.lineWidth = 4 / scale;
+                        ctx.lineCap = 'round';
+                        ctx.lineJoin = 'round';
+                        ctx.setLineDash([12 / scale, 8 / scale]);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
 
                     if (state.showGuides) {
                         drawPhysicsGuides(pathData);
@@ -1632,12 +1695,23 @@
                 showToast('已消除模擬線，點擊畫面可重新繪製');
             });
 
+            // 收合／展開全螢幕調整欄
+            fsBtnCollapsePanel.addEventListener('click', () => {
+                isFsPanelCollapsed = true;
+                syncUI();
+            });
+            fsPanelRestoreBtn.addEventListener('click', () => {
+                isFsPanelCollapsed = false;
+                syncUI();
+            });
+
             function adjustMarbleRadius(delta) {
                 stopAnimation();
                 state.marbleRadius = clamp(state.marbleRadius + delta, 6, 120);
                 radiusInput.value = Math.round(state.marbleRadius);
                 radiusSlider.value = state.marbleRadius;
                 if (fsRadiusInput) fsRadiusInput.value = Math.round(state.marbleRadius);
+                savePrefsToStorage();
                 syncUI();
                 render();
             }
@@ -1651,6 +1725,7 @@
                         state.marbleRadius = clamp(val, 6, 120);
                         radiusSlider.value = state.marbleRadius;
                         radiusInput.value = Math.round(state.marbleRadius);
+                        savePrefsToStorage();
                         render();
                     }
                 });
@@ -1660,6 +1735,7 @@
                     fsRadiusInput.value = Math.round(state.marbleRadius);
                     radiusInput.value = Math.round(state.marbleRadius);
                     radiusSlider.value = state.marbleRadius;
+                    savePrefsToStorage();
                     syncUI();
                     render();
                 });
@@ -1668,17 +1744,14 @@
             fsBtnBouncePlus.addEventListener('click', () => {
                 stopAnimation();
                 state.bounces = clamp(state.bounces + 1, 1, 10);
+                savePrefsToStorage();
                 syncUI();
                 render();
             });
             fsBtnBounceMinus.addEventListener('click', () => {
                 stopAnimation();
                 state.bounces = clamp(state.bounces - 1, 1, 10);
-                syncUI();
-                render();
-            });
-            fsBtnToggleGrid.addEventListener('click', () => {
-                state.showGrid = !state.showGrid;
+                savePrefsToStorage();
                 syncUI();
                 render();
             });
@@ -1856,6 +1929,7 @@
             bounceSlider.addEventListener('input', (e) => {
                 stopAnimation();
                 state.bounces = Number(e.target.value);
+                savePrefsToStorage();
                 syncUI();
                 render();
             });
@@ -1863,6 +1937,7 @@
                 stopAnimation();
                 state.marbleRadius = clamp(Number(e.target.value), 6, 120);
                 radiusInput.value = Math.round(state.marbleRadius);
+                savePrefsToStorage();
                 syncUI();
                 render();
             });
@@ -1872,6 +1947,7 @@
                     stopAnimation();
                     state.marbleRadius = clamp(val, 6, 120);
                     radiusSlider.value = state.marbleRadius;
+                    savePrefsToStorage();
                     render();
                 }
             });
@@ -1879,12 +1955,14 @@
                 const val = parseFloat(e.target.value);
                 state.marbleRadius = Number.isNaN(val) ? 32 : clamp(val, 6, 120);
                 radiusInput.value = Math.round(state.marbleRadius);
+                savePrefsToStorage();
                 syncUI();
                 render();
             });
 
             function enterFullscreenMode() {
                 isTunePanelOpen = false;
+                isFsPanelCollapsed = false;
                 lockedContainerHeight = null;
                 container.style.height = '';
                 container.style.minHeight = '';
@@ -1896,6 +1974,7 @@
 
             function exitFullscreenMode() {
                 document.body.classList.remove('fullscreen-mode');
+                isFsPanelCollapsed = false;
                 lockedContainerHeight = null;
                 container.style.height = '';
                 container.style.minHeight = '';
@@ -1927,7 +2006,6 @@
                 const pt = clientToScene(clientX, clientY);
                 const m = getMarblePos();
 
-                // 若目前有模擬線，可拖曳藍色角度控制點
                 if (state.hasPath) {
                     const handle = getAngleHandlePos();
                     if (Math.hypot(pt.x - handle.x, pt.y - handle.y) <= 24 / scale) {
@@ -1937,7 +2015,6 @@
                     }
                 }
 
-                // 拖曳紅色彈珠
                 if (Math.hypot(pt.x - m.x, pt.y - m.y) <= state.marbleRadius + 14 / scale) {
                     dragTarget = 'marble';
                     dragOffsetX = m.x - pt.x;
@@ -1946,7 +2023,6 @@
                     return true;
                 }
 
-                // 若在沒有模擬線的情況下點一下畫面，以「觸控位置與彈珠中心」為兩點繪製第一條線
                 if (!state.hasPath) {
                     const dx = pt.x - m.x;
                     const dy = m.y - pt.y;

@@ -161,7 +161,6 @@
             display: flex;
         }
 
-        /* 全螢幕下方微調面板（類似圖二設計） */
         #fsBottomPanel {
             display: none;
         }
@@ -233,7 +232,6 @@
             color: #ffffff;
         }
 
-        /* 圖二風格的全螢幕底部控制面板 */
         .fs-dock-panel {
             background: rgba(44, 46, 51, 0.90);
             backdrop-filter: blur(12px);
@@ -282,14 +280,13 @@
             border-color: rgba(254, 243, 199, 0.55);
         }
 
-        .fs-dock-btn.is-launch-active {
-            background: #ef4444;
-            color: #ffffff;
+        .fs-dock-btn.is-danger {
+            background: rgba(225, 29, 72, 0.78);
+            color: #fff;
+            border-color: rgba(251, 113, 133, 0.45);
         }
-
-        .fs-dock-btn.is-close:hover {
-            background: #dc2626;
-            color: #ffffff;
+        .fs-dock-btn.is-danger:hover:not(:disabled) {
+            background: rgba(244, 63, 94, 0.95);
         }
     </style>
 </head>
@@ -347,9 +344,8 @@
                     <canvas id="simCanvas" class="w-full h-full block"></canvas>
                 </div>
 
-                <!-- 外框微調整面板（參考圖三欄式，大小維持目前緊湊規格） -->
+                <!-- 外框微調整面板 -->
                 <div id="floatingTunePanel" class="hidden w-full sm:w-[248px] shrink-0 tune-ref-panel p-2 no-select">
-                    <!-- 頂部極簡列：狀態 + 步幅 + 停靠 -->
                     <div class="flex items-center justify-between gap-1 mb-1.5 px-0.5 text-[10px] text-slate-200/90">
                         <span id="tuneStatusText" class="truncate font-medium text-amber-300">上邊＝7.5%</span>
                         <div class="flex items-center gap-0.5 shrink-0">
@@ -360,9 +356,7 @@
                         </div>
                     </div>
 
-                    <!-- 三欄主體：対象 | 線調整 | 他 -->
                     <div class="grid grid-cols-12 items-stretch">
-                        <!-- 対象（上/下、両/左/右） -->
                         <div id="tuneSectionTarget" class="col-span-4 tune-col-divider pr-1.5 flex flex-col justify-between">
                             <div class="text-[11px] text-slate-100/95 text-center mb-1 tracking-wide font-medium">対象</div>
                             <div class="grid grid-cols-2 gap-1">
@@ -376,7 +370,6 @@
                             </div>
                         </div>
 
-                        <!-- 線調整（広/上/狭、下/戻） -->
                         <div id="tuneSectionAction" class="col-span-6 tune-col-divider px-1.5 flex flex-col justify-between">
                             <div class="text-[11px] text-slate-100/95 text-center mb-1 tracking-wide font-medium">線調整</div>
                             <div class="grid grid-cols-3 gap-1">
@@ -393,7 +386,6 @@
                             <span id="tuneStepBadge" class="hidden">0.1%</span>
                         </div>
 
-                        <!-- 他（閉） -->
                         <div id="tuneSectionOther" class="col-span-2 pl-1.5 flex flex-col justify-between">
                             <div class="text-[11px] text-slate-100/95 text-center mb-1 font-medium">他</div>
                             <button type="button" id="btnTuneClose" class="tune-ref-close flex-1 min-h-[30px] text-[11px] cursor-pointer transition">閉</button>
@@ -412,7 +404,7 @@
                     <span class="w-2.5 h-2.5 rounded-full bg-sky-400 inline-block"></span>
                     拖曳旋轉發射角度
                 </span>
-                <span class="text-slate-500">（方框已禁止拖移，可直接拖曳截圖至此上傳）</span>
+                <span class="text-slate-500">（無模擬線時，點一下畫面即以彈珠中心與觸控點連線）</span>
             </div>
         </section>
 
@@ -520,6 +512,26 @@
                     </button>
                 </div>
 
+                <!-- 格線區塊數調整（加減號按鈕） -->
+                <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-700/70">
+                    <div class="bg-slate-900/70 rounded-lg px-2.5 py-1.5 border border-slate-700/70 flex items-center justify-between text-xs">
+                        <span class="text-slate-300 font-medium">格線欄 (橫)</span>
+                        <div class="flex items-center gap-1.5">
+                            <button id="btnGridColsMinus" type="button" class="w-6 h-6 rounded bg-slate-700 hover:bg-teal-500 hover:text-slate-950 text-slate-100 font-bold transition cursor-pointer">－</button>
+                            <span id="gridColsVal" class="font-mono font-bold text-teal-300 min-w-[18px] text-center">6</span>
+                            <button id="btnGridColsPlus" type="button" class="w-6 h-6 rounded bg-slate-700 hover:bg-teal-500 hover:text-slate-950 text-slate-100 font-bold transition cursor-pointer">＋</button>
+                        </div>
+                    </div>
+                    <div class="bg-slate-900/70 rounded-lg px-2.5 py-1.5 border border-slate-700/70 flex items-center justify-between text-xs">
+                        <span class="text-slate-300 font-medium">格線列 (縱)</span>
+                        <div class="flex items-center gap-1.5">
+                            <button id="btnGridRowsMinus" type="button" class="w-6 h-6 rounded bg-slate-700 hover:bg-teal-500 hover:text-slate-950 text-slate-100 font-bold transition cursor-pointer">－</button>
+                            <span id="gridRowsVal" class="font-mono font-bold text-teal-300 min-w-[18px] text-center">6</span>
+                            <button id="btnGridRowsPlus" type="button" class="w-6 h-6 rounded bg-slate-700 hover:bg-teal-500 hover:text-slate-950 text-slate-100 font-bold transition cursor-pointer">＋</button>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-slate-700/70">
                     <div class="flex items-center gap-1.5">
                         <span class="text-[11px] text-slate-400">框線：</span>
@@ -544,8 +556,6 @@
                         座標: <strong id="marbleCoordText" class="text-red-400">(0, 0)</strong>
                     </span>
                 </div>
-
-
 
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
@@ -607,13 +617,12 @@
 
     <!-- 全螢幕模式頂部浮動控制列 -->
     <div id="fsExitBar" class="fixed top-3 right-3 z-50 items-center gap-2 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-full px-3 py-1.5 shadow-2xl">
-
         <button id="btnExitFullscreen" type="button" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-700 hover:bg-rose-500 text-white cursor-pointer transition">
             結束全螢幕 (ESC)
         </button>
     </div>
 
-    <!-- 全螢幕模式下方操作面板（類似圖二設計：彈珠微調 / 角度旋轉 / 反射次數 / 共） -->
+    <!-- 全螢幕模式下方操作面板 -->
     <div id="fsBottomPanel" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[min(96vw,380px)] fs-dock-panel no-select overflow-hidden">
         <!-- 頂部狀態列 -->
         <div class="flex items-center justify-between px-3 py-1 text-[10px] text-slate-300 bg-black/25 fs-dock-header">
@@ -623,7 +632,7 @@
             <span id="fsCoordText" class="font-mono text-slate-400">(0, 0)</span>
         </div>
 
-        <!-- 主體四欄式按鈕區（參考圖二佈局） -->
+        <!-- 主體四欄式按鈕區 -->
         <div class="grid grid-cols-[1.45fr_0.75fr_0.75fr_0.65fr] items-stretch text-xs">
             <!-- 1. 円微調整（紅圈位置） -->
             <div class="fs-dock-divider flex flex-col">
@@ -650,13 +659,13 @@
                 </div>
             </div>
 
-            <!-- 2. 回転（路徑角度） -->
+            <!-- 2. 回転（路徑角度 + 消除模擬線） -->
             <div class="fs-dock-divider flex flex-col">
                 <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide">回転</div>
                 <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
                     <button type="button" data-fs-rot="left" class="fs-hold-btn fs-dock-btn h-8 text-[11px]" title="逆時針旋轉角度">↺左</button>
                     <button type="button" data-fs-rot="right" class="fs-hold-btn fs-dock-btn h-8 text-[11px]" title="順時針旋轉角度">↻右</button>
-                    <div class="h-7"></div>
+                    <button type="button" id="fsBtnClearLine" class="fs-dock-btn is-danger h-7 text-[10px]" title="消除當前模擬線">消線</button>
                 </div>
             </div>
 
@@ -707,8 +716,8 @@
             let tuneTarget = 'top';    // 'top' | 'bottom' | 'left' | 'right' | 'both'
             let tuneStep = 0.1;
 
-            let fsMoveStep = 3; // px in scene space
-            let fsRotStep = 0.5; // degrees
+            let fsMoveStep = 3;
+            let fsRotStep = 0.5;
 
             let lockedContainerHeight = null;
 
@@ -718,6 +727,9 @@
                 marbleRadius: 32,
                 angleDeg: 47,
                 bounces: 3,
+                hasPath: true,          // 是否顯示模擬線
+                gridCols: 6,            // 預設 6x6
+                gridRows: 6,            // 預設 6x6
                 showGuides: false,
                 useRadiusBounce: false,
                 showGrid: true,
@@ -786,6 +798,12 @@
             const btnResetBoxDefault = document.getElementById('btnResetBoxDefault');
             const toggleDiagonalGrid = document.getElementById('toggleDiagonalGrid');
 
+            const btnGridColsMinus = document.getElementById('btnGridColsMinus');
+            const btnGridColsPlus = document.getElementById('btnGridColsPlus');
+            const gridColsVal = document.getElementById('gridColsVal');
+            const btnGridRowsMinus = document.getElementById('btnGridRowsMinus');
+            const btnGridRowsPlus = document.getElementById('btnGridRowsPlus');
+            const gridRowsVal = document.getElementById('gridRowsVal');
 
             const angleSlider = document.getElementById('angleSlider');
             const angleValue = document.getElementById('angleValue');
@@ -812,6 +830,7 @@
             const fsBtnRadiusMinus = document.getElementById('fsBtnRadiusMinus');
             const fsBtnRadiusPlus = document.getElementById('fsBtnRadiusPlus');
             const fsRadiusInput = document.getElementById('fsRadiusInput');
+            const fsBtnClearLine = document.getElementById('fsBtnClearLine');
 
             const pathLengthVal = document.getElementById('pathLengthVal');
             const firstHitVal = document.getElementById('firstHitVal');
@@ -1035,7 +1054,6 @@
                     btn.className = `target-btn tune-ref-btn py-1 ${isSmall ? 'text-[10px]' : 'text-[11px]'} cursor-pointer ${isActive ? 'is-active' : ''}`;
                 });
 
-                // 對象為「上」或「下」時，把「広」「狭」反灰禁用
                 const isVertical = tuneTarget === 'top' || tuneTarget === 'bottom';
                 btnTuneUp.disabled = !isVertical;
                 btnTuneDown.disabled = !isVertical;
@@ -1073,6 +1091,9 @@
                 sliderBottomPct.value = boxPct.bottom;
                 sliderBothPct.value = (boxPct.left + boxPct.right) / 2;
 
+                gridColsVal.textContent = state.gridCols;
+                gridRowsVal.textContent = state.gridRows;
+
                 btnToggleGrid.textContent = `格線：${state.showGrid ? '開' : '關'}`;
                 toggleDiagonalGrid.checked = state.showDiagonalGrid;
 
@@ -1088,12 +1109,15 @@
                 toggleRadiusBounce.checked = state.useRadiusBounce;
                 toggleGuides.checked = state.showGuides;
 
-                // 同步全螢幕底部面板顯示數據
-                fsAngleText.textContent = `${state.angleDeg.toFixed(1)}°`;
+                fsAngleText.textContent = state.hasPath ? `${state.angleDeg.toFixed(1)}°` : '--°';
                 fsBounceText.textContent = `${state.bounces}`;
                 fsBounceBadge.textContent = `${state.bounces}回`;
                 fsCoordText.textContent = `(${Math.round(m.x)}, ${Math.round(m.y)})`;
                 fsBtnToggleGrid.classList.toggle('is-step-active', state.showGrid);
+                if (fsBtnClearLine) {
+                    fsBtnClearLine.disabled = !state.hasPath;
+                    fsBtnClearLine.style.opacity = state.hasPath ? '1' : '0.45';
+                }
                 if (fsRadiusInput && document.activeElement !== fsRadiusInput) {
                     fsRadiusInput.value = Math.round(state.marbleRadius);
                 }
@@ -1116,9 +1140,15 @@
             }
 
             function computePath() {
+                if (!state.hasPath) {
+                    return { segments: [], hits: [], totalLength: 0, dx0: 1, dy0: 0 };
+                }
+
                 const rad = (state.angleDeg * Math.PI) / 180;
                 let dx = Math.cos(rad);
                 let dy = -Math.sin(rad);
+                const dx0 = dx;
+                const dy0 = dy;
 
                 const b = getBoxRect();
                 const pad = state.useRadiusBounce
@@ -1189,7 +1219,31 @@
                     hits.push(hitInfo);
                 }
 
-                return { segments, hits, totalLength };
+                return { segments, hits, totalLength, dx0, dy0 };
+            }
+
+            // 計算射線與原始方框邊界的交點（用於第一條線的頭尾延伸線）
+            function intersectRayWithBox(ox, oy, dx, dy, b) {
+                const EPS = 1e-6;
+                let bestT = Infinity;
+                if (dx > EPS) {
+                    const t = (b.right - ox) / dx;
+                    if (t > EPS && t < bestT) bestT = t;
+                }
+                if (dx < -EPS) {
+                    const t = (b.left - ox) / dx;
+                    if (t > EPS && t < bestT) bestT = t;
+                }
+                if (dy > EPS) {
+                    const t = (b.bottom - oy) / dy;
+                    if (t > EPS && t < bestT) bestT = t;
+                }
+                if (dy < -EPS) {
+                    const t = (b.top - oy) / dy;
+                    if (t > EPS && t < bestT) bestT = t;
+                }
+                if (!isFinite(bestT)) return null;
+                return { x: ox + dx * bestT, y: oy + dy * bestT };
             }
 
             function wallName(wall) {
@@ -1227,8 +1281,8 @@
                 const b = getBoxRect();
                 const m = getMarblePos();
                 const pathData = computePath();
-                pathLengthVal.textContent = `${Math.round(pathData.totalLength)} px`;
-                firstHitVal.textContent = pathData.hits.length > 0 ? wallName(pathData.hits[0].wall) : '無';
+                pathLengthVal.textContent = state.hasPath ? `${Math.round(pathData.totalLength)} px` : '0 px';
+                firstHitVal.textContent = (state.hasPath && pathData.hits.length > 0) ? wallName(pathData.hits[0].wall) : '無';
 
                 ctx.save();
                 ctx.translate(offsetX, offsetY);
@@ -1248,22 +1302,49 @@
                     drawBoxGrid(b);
                 }
 
-                ctx.save();
-                ctx.beginPath();
-                pathData.segments.forEach((seg, idx) => {
-                    if (idx === 0) ctx.moveTo(seg.x1, seg.y1);
-                    ctx.lineTo(seg.x2, seg.y2);
-                });
-                ctx.strokeStyle = '#38bdf8';
-                ctx.lineWidth = 4 / scale;
-                ctx.lineCap = 'round';
-                ctx.lineJoin = 'round';
-                ctx.setLineDash([12 / scale, 8 / scale]);
-                ctx.stroke();
-                ctx.restore();
+                if (state.hasPath && pathData.segments.length > 0) {
+                    // 第一條線頭尾延伸線（如圖圈起處）
+                    const firstSeg = pathData.segments[0];
+                    const backHit = intersectRayWithBox(firstSeg.x1, firstSeg.y1, -pathData.dx0, -pathData.dy0, b);
+                    const extOutLen = 44 / scale;
+                    const frontExtX = firstSeg.x2 + pathData.dx0 * extOutLen;
+                    const frontExtY = firstSeg.y2 + pathData.dy0 * extOutLen;
 
-                if (state.showGuides) {
-                    drawPhysicsGuides(pathData);
+                    ctx.save();
+                    ctx.strokeStyle = 'rgba(226, 232, 240, 0.72)';
+                    ctx.lineWidth = 2.6 / scale;
+                    ctx.lineCap = 'round';
+                    ctx.setLineDash([8 / scale, 6 / scale]);
+                    ctx.beginPath();
+                    // 尾部往後延伸到邊界
+                    if (backHit) {
+                        ctx.moveTo(firstSeg.x1, firstSeg.y1);
+                        ctx.lineTo(backHit.x, backHit.y);
+                    }
+                    // 頭部穿過反彈點往外延伸
+                    ctx.moveTo(firstSeg.x2, firstSeg.y2);
+                    ctx.lineTo(frontExtX, frontExtY);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    // 主反射路徑
+                    ctx.save();
+                    ctx.beginPath();
+                    pathData.segments.forEach((seg, idx) => {
+                        if (idx === 0) ctx.moveTo(seg.x1, seg.y1);
+                        ctx.lineTo(seg.x2, seg.y2);
+                    });
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 4 / scale;
+                    ctx.lineCap = 'round';
+                    ctx.lineJoin = 'round';
+                    ctx.setLineDash([12 / scale, 8 / scale]);
+                    ctx.stroke();
+                    ctx.restore();
+
+                    if (state.showGuides) {
+                        drawPhysicsGuides(pathData);
+                    }
                 }
 
                 ctx.save();
@@ -1289,7 +1370,7 @@
                     ctx.restore();
                 }
 
-                if (!isAnimating) {
+                if (!isAnimating && state.hasPath) {
                     const handle = getAngleHandlePos();
                     ctx.save();
                     ctx.beginPath();
@@ -1316,7 +1397,7 @@
 
                 drawMarble(m.x, m.y, isAnimating ? 0.35 : 1, false);
 
-                if (isAnimating) {
+                if (isAnimating && state.hasPath) {
                     const animPos = getAnimatedMarblePos(pathData, animProgress);
                     drawMarble(animPos.x, animPos.y, 1, true);
                 }
@@ -1325,8 +1406,8 @@
             }
 
             function drawBoxGrid(b) {
-                const cols = 4;
-                const rows = 6;
+                const cols = state.gridCols;
+                const rows = state.gridRows;
                 const cw = b.width / cols;
                 const ch = b.height / rows;
 
@@ -1478,26 +1559,6 @@
                 }
                 isAnimating = false;
                 animProgress = 0;
-
-            }
-
-            function animateLoop(ts) {
-                if (!isAnimating) return;
-                if (!animLastTime) animLastTime = ts;
-                const dt = (ts - animLastTime) / 1000;
-                animLastTime = ts;
-
-                const pathData = computePath();
-                const speed = Math.max(sceneW, sceneH) * 0.9;
-                animProgress += speed * dt;
-
-                if (animProgress >= pathData.totalLength) {
-                    stopAnimation();
-                    render();
-                    return;
-                }
-                render();
-                animationId = requestAnimationFrame(animateLoop);
             }
 
             function stopHold() {
@@ -1523,13 +1584,11 @@
                 el.addEventListener('touchstart', startHold, { passive: false });
             }
 
-            // 外框微調按鈕（支援長按連發）
             document.querySelectorAll('.tune-action-btn').forEach(btn => {
                 const action = btn.dataset.action;
                 bindHoldAction(btn, () => applyBoxTune(action), 75);
             });
 
-            // 全螢幕底部面板：紅圈位置微調 & 旋轉角度（支援長按連發）
             function nudgeMarble(dir) {
                 stopAnimation();
                 const m = getMarblePos();
@@ -1546,6 +1605,7 @@
 
             function rotateAngle(dir) {
                 stopAnimation();
+                state.hasPath = true;
                 if (dir === 'left') {
                     state.angleDeg = (state.angleDeg + fsRotStep) % 360;
                 } else {
@@ -1562,6 +1622,16 @@
             document.querySelectorAll('[data-fs-rot]').forEach(btn => {
                 bindHoldAction(btn, () => rotateAngle(btn.dataset.fsRot), 55);
             });
+
+            // 消除當前模擬線按鈕
+            fsBtnClearLine.addEventListener('click', () => {
+                stopAnimation();
+                state.hasPath = false;
+                syncUI();
+                render();
+                showToast('已消除模擬線，點擊畫面可重新繪製');
+            });
+
             function adjustMarbleRadius(delta) {
                 stopAnimation();
                 state.marbleRadius = clamp(state.marbleRadius + delta, 6, 120);
@@ -1613,6 +1683,27 @@
                 render();
             });
 
+            // 格線欄列數加減號調整
+            btnGridColsMinus.addEventListener('click', () => {
+                state.gridCols = clamp(state.gridCols - 1, 1, 12);
+                syncUI();
+                render();
+            });
+            btnGridColsPlus.addEventListener('click', () => {
+                state.gridCols = clamp(state.gridCols + 1, 1, 12);
+                syncUI();
+                render();
+            });
+            btnGridRowsMinus.addEventListener('click', () => {
+                state.gridRows = clamp(state.gridRows - 1, 1, 12);
+                syncUI();
+                render();
+            });
+            btnGridRowsPlus.addEventListener('click', () => {
+                state.gridRows = clamp(state.gridRows + 1, 1, 12);
+                syncUI();
+                render();
+            });
 
             window.addEventListener('mouseup', stopHold);
             window.addEventListener('touchend', stopHold);
@@ -1740,22 +1831,23 @@
                 }
             });
 
-
-
             angleSlider.addEventListener('input', (e) => {
                 stopAnimation();
+                state.hasPath = true;
                 state.angleDeg = Number(e.target.value);
                 syncUI();
                 render();
             });
             btnAngleMinus.addEventListener('click', () => {
                 stopAnimation();
+                state.hasPath = true;
                 state.angleDeg = (state.angleDeg - 0.5 + 360) % 360;
                 syncUI();
                 render();
             });
             btnAnglePlus.addEventListener('click', () => {
                 stopAnimation();
+                state.hasPath = true;
                 state.angleDeg = (state.angleDeg + 0.5) % 360;
                 syncUI();
                 render();
@@ -1834,13 +1926,18 @@
             function handlePointerDown(clientX, clientY) {
                 const pt = clientToScene(clientX, clientY);
                 const m = getMarblePos();
-                const handle = getAngleHandlePos();
 
-                if (Math.hypot(pt.x - handle.x, pt.y - handle.y) <= 24 / scale) {
-                    dragTarget = 'angle';
-                    stopAnimation();
-                    return true;
+                // 若目前有模擬線，可拖曳藍色角度控制點
+                if (state.hasPath) {
+                    const handle = getAngleHandlePos();
+                    if (Math.hypot(pt.x - handle.x, pt.y - handle.y) <= 24 / scale) {
+                        dragTarget = 'angle';
+                        stopAnimation();
+                        return true;
+                    }
                 }
+
+                // 拖曳紅色彈珠
                 if (Math.hypot(pt.x - m.x, pt.y - m.y) <= state.marbleRadius + 14 / scale) {
                     dragTarget = 'marble';
                     dragOffsetX = m.x - pt.x;
@@ -1848,6 +1945,23 @@
                     stopAnimation();
                     return true;
                 }
+
+                // 若在沒有模擬線的情況下點一下畫面，以「觸控位置與彈珠中心」為兩點繪製第一條線
+                if (!state.hasPath) {
+                    const dx = pt.x - m.x;
+                    const dy = m.y - pt.y;
+                    if (Math.hypot(dx, dy) > 4 / scale) {
+                        let deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+                        if (deg < 0) deg += 360;
+                        state.angleDeg = Math.round(deg * 2) / 2;
+                        state.hasPath = true;
+                        dragTarget = 'angle';
+                        syncUI();
+                        render();
+                        return true;
+                    }
+                }
+
                 return false;
             }
 
@@ -1856,11 +1970,11 @@
                 const m = getMarblePos();
 
                 if (!dragTarget) {
-                    const handle = getAngleHandlePos();
+                    const handle = state.hasPath ? getAngleHandlePos() : null;
                     canvas.style.cursor = (
-                        Math.hypot(pt.x - handle.x, pt.y - handle.y) <= 24 / scale ||
+                        (handle && Math.hypot(pt.x - handle.x, pt.y - handle.y) <= 24 / scale) ||
                         Math.hypot(pt.x - m.x, pt.y - m.y) <= state.marbleRadius + 14 / scale
-                    ) ? 'grab' : 'default';
+                    ) ? 'grab' : (!state.hasPath ? 'crosshair' : 'default');
                     return;
                 }
 

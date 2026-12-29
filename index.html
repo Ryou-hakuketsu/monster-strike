@@ -161,6 +161,15 @@
             display: flex;
         }
 
+        /* 全螢幕下方微調面板（類似圖二設計） */
+        #fsBottomPanel {
+            display: none;
+        }
+
+        body.fullscreen-mode #fsBottomPanel {
+            display: block;
+        }
+
         input[type="number"]::-webkit-inner-spin-button,
         input[type="number"]::-webkit-outer-spin-button {
             opacity: 0.7;
@@ -191,6 +200,11 @@
             background: #6f7177;
         }
 
+        .tune-ref-btn:active:not(:disabled) {
+            transform: scale(0.94);
+            background: #7c7e85;
+        }
+
         .tune-ref-btn.is-active {
             background: #f59e0b;
             color: #0f172a;
@@ -215,6 +229,65 @@
         }
 
         .tune-ref-close:hover {
+            background: #dc2626;
+            color: #ffffff;
+        }
+
+        /* 圖二風格的全螢幕底部控制面板 */
+        .fs-dock-panel {
+            background: rgba(44, 46, 51, 0.90);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 16px;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65);
+        }
+
+        .fs-dock-divider {
+            border-right: 1px solid rgba(255, 255, 255, 0.20);
+        }
+
+        .fs-dock-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+        }
+
+        .fs-dock-btn {
+            background: rgba(98, 100, 106, 0.92);
+            color: #f8fafc;
+            border-radius: 6px;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.1s ease, transform 0.08s ease;
+            user-select: none;
+            -webkit-user-select: none;
+            cursor: pointer;
+        }
+
+        .fs-dock-btn:hover:not(:disabled) {
+            background: rgba(118, 121, 128, 0.98);
+        }
+
+        .fs-dock-btn:active:not(:disabled) {
+            transform: scale(0.93);
+            background: #38bdf8;
+            color: #0f172a;
+        }
+
+        .fs-dock-btn.is-step-active {
+            background: #f59e0b;
+            color: #0f172a;
+            border-color: rgba(254, 243, 199, 0.55);
+        }
+
+        .fs-dock-btn.is-launch-active {
+            background: #ef4444;
+            color: #ffffff;
+        }
+
+        .fs-dock-btn.is-close:hover {
             background: #dc2626;
             color: #ffffff;
         }
@@ -540,7 +613,7 @@
         </aside>
     </main>
 
-    <!-- 全螢幕模式浮動控制列 -->
+    <!-- 全螢幕模式頂部浮動控制列 -->
     <div id="fsExitBar" class="fixed top-3 right-3 z-50 items-center gap-2 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-full px-3 py-1.5 shadow-2xl">
         <button id="btnFsLaunch" type="button" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer transition">
             模擬發射
@@ -550,8 +623,77 @@
         </button>
     </div>
 
+    <!-- 全螢幕模式下方操作面板（類似圖二設計：彈珠微調 / 角度旋轉 / 反射次數 / 共） -->
+    <div id="fsBottomPanel" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[min(96vw,380px)] fs-dock-panel no-select overflow-hidden">
+        <!-- 頂部狀態列 -->
+        <div class="flex items-center justify-between px-3 py-1 text-[10px] text-slate-300 bg-black/25 fs-dock-header">
+            <span class="font-mono">
+                角 <strong id="fsAngleText" class="text-sky-300">47.0°</strong> · 反射 <strong id="fsBounceText" class="text-amber-300">3</strong> 次
+            </span>
+            <span id="fsCoordText" class="font-mono text-slate-400">(0, 0)</span>
+        </div>
+
+        <!-- 主體四欄式按鈕區（參考圖二佈局） -->
+        <div class="grid grid-cols-[1.45fr_0.75fr_0.75fr_0.65fr] items-stretch text-xs">
+            <!-- 1. 円微調整（紅圈位置） -->
+            <div class="fs-dock-divider flex flex-col">
+                <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide flex items-center justify-center gap-1.5">
+                    <span>円微調整</span>
+                    <span class="inline-block w-2.5 h-2.5 rounded-full border-2 border-red-400 bg-slate-900"></span>
+                </div>
+                <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
+                    <div class="grid grid-cols-3 gap-1">
+                        <button type="button" data-fs-move="left" class="fs-hold-btn fs-dock-btn h-8 text-xs">左</button>
+                        <button type="button" data-fs-move="up" class="fs-hold-btn fs-dock-btn h-8 text-xs">上</button>
+                        <button type="button" data-fs-move="right" class="fs-hold-btn fs-dock-btn h-8 text-xs">右</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1">
+                        <div></div>
+                        <button type="button" data-fs-move="down" class="fs-hold-btn fs-dock-btn h-8 text-xs">下</button>
+                        <button type="button" id="fsBtnCenter" class="fs-dock-btn h-8 text-[10px]" title="彈珠置中">中</button>
+                    </div>
+                    <div class="grid grid-cols-3 gap-1 pt-0.5">
+                        <button type="button" data-fs-step="1" class="fs-step-btn fs-dock-btn h-7 text-[10px] font-mono">1</button>
+                        <button type="button" data-fs-step="3" class="fs-step-btn fs-dock-btn h-7 text-[10px] font-mono is-step-active">3</button>
+                        <button type="button" data-fs-step="8" class="fs-step-btn fs-dock-btn h-7 text-[10px] font-mono">8</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 回転（路徑角度） -->
+            <div class="fs-dock-divider flex flex-col">
+                <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide">回転</div>
+                <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
+                    <button type="button" data-fs-rot="left" class="fs-hold-btn fs-dock-btn h-8 text-[11px]" title="逆時針旋轉角度">↺左</button>
+                    <button type="button" data-fs-rot="right" class="fs-hold-btn fs-dock-btn h-8 text-[11px]" title="順時針旋轉角度">↻右</button>
+                    <button type="button" id="fsBtnLaunchDock" class="fs-dock-btn h-7 text-[11px]" title="模擬發射">発</button>
+                </div>
+            </div>
+
+            <!-- 3. 反射（反射次數） -->
+            <div class="fs-dock-divider flex flex-col">
+                <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide">反射</div>
+                <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
+                    <button type="button" id="fsBtnBouncePlus" class="fs-dock-btn h-8 text-sm font-bold" title="增加反射次數">＋</button>
+                    <button type="button" id="fsBtnBounceMinus" class="fs-dock-btn h-8 text-sm font-bold" title="減少反射次數">－</button>
+                    <div id="fsBounceBadge" class="h-7 rounded-md bg-black/35 border border-white/15 flex items-center justify-center font-mono font-bold text-amber-300 text-xs">3回</div>
+                </div>
+            </div>
+
+            <!-- 4. 共（輔助 / 關閉） -->
+            <div class="flex flex-col">
+                <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide">共</div>
+                <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
+                    <button type="button" id="fsBtnToggleGrid" class="fs-dock-btn h-8 text-[11px]" title="切換格線">格</button>
+                    <button type="button" id="fsBtnToggleGuides" class="fs-dock-btn h-8 text-[11px]" title="切換角度標記">角</button>
+                    <button type="button" id="fsBtnCloseDock" class="fs-dock-btn is-close h-7 text-[11px]" title="結束全螢幕">閉</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- 輕量提示訊息 -->
-    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-950/95 border border-slate-600 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-2xl pointer-events-none opacity-0 transition-opacity duration-300 z-50"></div>
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-950/95 border border-slate-600 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-2xl pointer-events-none opacity-0 transition-opacity duration-300 z-[60]"></div>
 
     <script>
         (function () {
@@ -575,6 +717,9 @@
             let tuneDockMode = 'side'; // 'side' | 'bottom'
             let tuneTarget = 'top';    // 'top' | 'bottom' | 'left' | 'right' | 'both'
             let tuneStep = 0.1;
+
+            let fsMoveStep = 3; // px in scene space
+            let fsRotStep = 0.5; // degrees
 
             let lockedContainerHeight = null;
 
@@ -666,6 +811,19 @@
             const btnFsLaunch = document.getElementById('btnFsLaunch');
             const toggleRadiusBounce = document.getElementById('toggleRadiusBounce');
             const toggleGuides = document.getElementById('toggleGuides');
+
+            // 全螢幕底部面板元素
+            const fsAngleText = document.getElementById('fsAngleText');
+            const fsBounceText = document.getElementById('fsBounceText');
+            const fsCoordText = document.getElementById('fsCoordText');
+            const fsBounceBadge = document.getElementById('fsBounceBadge');
+            const fsBtnCenter = document.getElementById('fsBtnCenter');
+            const fsBtnLaunchDock = document.getElementById('fsBtnLaunchDock');
+            const fsBtnBouncePlus = document.getElementById('fsBtnBouncePlus');
+            const fsBtnBounceMinus = document.getElementById('fsBtnBounceMinus');
+            const fsBtnToggleGrid = document.getElementById('fsBtnToggleGrid');
+            const fsBtnToggleGuides = document.getElementById('fsBtnToggleGuides');
+            const fsBtnCloseDock = document.getElementById('fsBtnCloseDock');
 
             const pathLengthVal = document.getElementById('pathLengthVal');
             const firstHitVal = document.getElementById('firstHitVal');
@@ -941,6 +1099,19 @@
                 }
                 toggleRadiusBounce.checked = state.useRadiusBounce;
                 toggleGuides.checked = state.showGuides;
+
+                // 同步全螢幕底部面板顯示數據
+                fsAngleText.textContent = `${state.angleDeg.toFixed(1)}°`;
+                fsBounceText.textContent = `${state.bounces}`;
+                fsBounceBadge.textContent = `${state.bounces}回`;
+                fsCoordText.textContent = `(${Math.round(m.x)}, ${Math.round(m.y)})`;
+                fsBtnToggleGrid.classList.toggle('is-step-active', state.showGrid);
+                fsBtnToggleGuides.classList.toggle('is-step-active', state.showGuides);
+                document.querySelectorAll('.fs-step-btn').forEach(btn => {
+                    btn.classList.toggle('is-step-active', Number(btn.dataset.fsStep) === fsMoveStep);
+                });
+                fsBtnLaunchDock.classList.toggle('is-launch-active', isAnimating);
+                fsBtnLaunchDock.textContent = isAnimating ? '停' : '発';
 
                 bgOpacitySlider.value = Math.round(bgOpacity * 100);
                 bgOpacityVal.textContent = `${Math.round(bgOpacity * 100)}%`;
@@ -1323,6 +1494,10 @@
                 isAnimating = false;
                 animProgress = 0;
                 btnLaunch.innerHTML = `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>模擬發射</span>`;
+                if (fsBtnLaunchDock) {
+                    fsBtnLaunchDock.classList.remove('is-launch-active');
+                    fsBtnLaunchDock.textContent = '発';
+                }
             }
 
             function animateLoop(ts) {
@@ -1351,22 +1526,93 @@
                 holdInterval = null;
             }
 
-            document.querySelectorAll('.tune-action-btn').forEach(btn => {
-                const action = btn.dataset.action;
+            function bindHoldAction(el, fn, intervalMs = 65) {
                 const startHold = (e) => {
-                    if (btn.disabled) return;
+                    if (el.disabled) return;
                     e.preventDefault();
-                    applyBoxTune(action);
+                    fn();
                     stopHold();
                     holdTimer = setTimeout(() => {
                         holdInterval = setInterval(() => {
-                            if (!btn.disabled) applyBoxTune(action);
-                        }, 75);
-                    }, 320);
+                            if (!el.disabled) fn();
+                        }, intervalMs);
+                    }, 260);
                 };
-                btn.addEventListener('mousedown', startHold);
-                btn.addEventListener('touchstart', startHold, { passive: false });
+                el.addEventListener('mousedown', startHold);
+                el.addEventListener('touchstart', startHold, { passive: false });
+            }
+
+            // 外框微調按鈕（支援長按連發）
+            document.querySelectorAll('.tune-action-btn').forEach(btn => {
+                const action = btn.dataset.action;
+                bindHoldAction(btn, () => applyBoxTune(action), 75);
             });
+
+            // 全螢幕底部面板：紅圈位置微調 & 旋轉角度（支援長按連發）
+            function nudgeMarble(dir) {
+                stopAnimation();
+                const m = getMarblePos();
+                let nx = m.x;
+                let ny = m.y;
+                if (dir === 'left') nx -= fsMoveStep;
+                if (dir === 'right') nx += fsMoveStep;
+                if (dir === 'up') ny -= fsMoveStep;
+                if (dir === 'down') ny += fsMoveStep;
+                setMarbleFromScenePos(nx, ny);
+                syncUI();
+                render();
+            }
+
+            function rotateAngle(dir) {
+                stopAnimation();
+                if (dir === 'left') {
+                    state.angleDeg = (state.angleDeg + fsRotStep) % 360;
+                } else {
+                    state.angleDeg = (state.angleDeg - fsRotStep + 360) % 360;
+                }
+                state.angleDeg = Math.round(state.angleDeg * 10) / 10;
+                syncUI();
+                render();
+            }
+
+            document.querySelectorAll('[data-fs-move]').forEach(btn => {
+                bindHoldAction(btn, () => nudgeMarble(btn.dataset.fsMove), 60);
+            });
+            document.querySelectorAll('[data-fs-rot]').forEach(btn => {
+                bindHoldAction(btn, () => rotateAngle(btn.dataset.fsRot), 55);
+            });
+            document.querySelectorAll('.fs-step-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    fsMoveStep = Number(btn.dataset.fsStep);
+                    syncUI();
+                });
+            });
+            fsBtnCenter.addEventListener('click', () => btnCenterMarble.click());
+            fsBtnLaunchDock.addEventListener('click', () => btnLaunch.click());
+            fsBtnBouncePlus.addEventListener('click', () => {
+                stopAnimation();
+                state.bounces = clamp(state.bounces + 1, 1, 10);
+                syncUI();
+                render();
+            });
+            fsBtnBounceMinus.addEventListener('click', () => {
+                stopAnimation();
+                state.bounces = clamp(state.bounces - 1, 1, 10);
+                syncUI();
+                render();
+            });
+            fsBtnToggleGrid.addEventListener('click', () => {
+                state.showGrid = !state.showGrid;
+                syncUI();
+                render();
+            });
+            fsBtnToggleGuides.addEventListener('click', () => {
+                state.showGuides = !state.showGuides;
+                syncUI();
+                render();
+            });
+            fsBtnCloseDock.addEventListener('click', exitFullscreenMode);
+
             window.addEventListener('mouseup', stopHold);
             window.addEventListener('touchend', stopHold);
             window.addEventListener('touchcancel', stopHold);
@@ -1502,6 +1748,8 @@
                     animProgress = 0;
                     animLastTime = 0;
                     btnLaunch.innerHTML = `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg><span>停止模擬</span>`;
+                    fsBtnLaunchDock.classList.add('is-launch-active');
+                    fsBtnLaunchDock.textContent = '停';
                     animationId = requestAnimationFrame(animateLoop);
                 }
             });
@@ -1600,6 +1848,7 @@
             });
             toggleGuides.addEventListener('change', (e) => {
                 state.showGuides = e.target.checked;
+                syncUI();
                 render();
             });
 

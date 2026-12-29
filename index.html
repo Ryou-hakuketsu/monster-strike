@@ -757,7 +757,7 @@
                     </div>
                     <div class="grid grid-cols-3 gap-1 pt-0.5">
                         <button type="button" id="fsEnemyRadiusMinus" class="fs-dock-btn h-7 text-[11px] font-bold" title="縮小選取的彈珠框">－</button>
-                        <input id="fsEnemyRadiusInput" type="number" min="6" max="240" step="1" value="32" title="直接輸入選取彈珠框半徑(px)" class="h-7 w-full rounded-md bg-black/45 border border-white/20 text-center font-mono font-bold text-red-400 text-[11px] focus:outline-none focus:border-red-400 px-0.5">
+                        <input id="fsEnemyRadiusInput" type="number" min="6" max="360" step="1" value="32" title="直接輸入選取彈珠框半徑(px)" class="h-7 w-full rounded-md bg-black/45 border border-white/20 text-center font-mono font-bold text-red-400 text-[11px] focus:outline-none focus:border-red-400 px-0.5">
                         <button type="button" id="fsEnemyRadiusPlus" class="fs-dock-btn h-7 text-[11px] font-bold" title="放大選取的彈珠框">＋</button>
                     </div>
                 </div>
@@ -1952,7 +1952,7 @@
                 stopAnimation();
                 const selExtra = forceMain ? null : getSelectedExtra();
                 if (selExtra) {
-                    selExtra.radius = clamp(selExtra.radius + delta, 6, 120);
+                    selExtra.radius = clamp(selExtra.radius + delta, 6, 240);
                 } else {
                     state.marbleRadius = clamp(state.marbleRadius + delta, 6, 120);
                     radiusInput.value = Math.round(state.marbleRadius);
@@ -1999,7 +1999,7 @@
                         stopAnimation();
                         const selExtra = getSelectedExtra();
                         if (selExtra) {
-                            selExtra.radius = clamp(val, 6, 120);
+                            selExtra.radius = clamp(val, 6, 240);
                         } else {
                             state.marbleRadius = clamp(val, 6, 120);
                             radiusSlider.value = state.marbleRadius;
@@ -2011,12 +2011,11 @@
                 });
                 fsEnemyRadiusInput.addEventListener('change', (e) => {
                     const val = parseFloat(e.target.value);
-                    const nextVal = Number.isNaN(val) ? 32 : clamp(val, 6, 120);
                     const selExtra = getSelectedExtra();
                     if (selExtra) {
-                        selExtra.radius = nextVal;
+                        selExtra.radius = Number.isNaN(val) ? 32 : clamp(val, 6, 240);
                     } else {
-                        state.marbleRadius = nextVal;
+                        state.marbleRadius = Number.isNaN(val) ? 32 : clamp(val, 6, 120);
                         savePrefsToStorage();
                     }
                     syncUI();

@@ -545,15 +545,7 @@
                     </span>
                 </div>
 
-                <div class="flex gap-2">
-                    <button id="btnLaunch" type="button" class="flex-1 flex items-center justify-center gap-2 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 text-sm font-bold py-2 px-3 rounded-xl shadow-sm transition cursor-pointer">
-                        <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                        <span>模擬發射</span>
-                    </button>
-                    <button id="btnCenterMarble" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-700 hover:bg-slate-600 text-slate-200 border border-slate-600 cursor-pointer transition">
-                        彈珠置中
-                    </button>
-                </div>
+
 
                 <div class="space-y-1.5">
                     <div class="flex items-center justify-between">
@@ -615,9 +607,7 @@
 
     <!-- 全螢幕模式頂部浮動控制列 -->
     <div id="fsExitBar" class="fixed top-3 right-3 z-50 items-center gap-2 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-full px-3 py-1.5 shadow-2xl">
-        <button id="btnFsLaunch" type="button" class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500 hover:bg-emerald-400 text-slate-950 cursor-pointer transition">
-            模擬發射
-        </button>
+
         <button id="btnExitFullscreen" type="button" class="px-3 py-1 rounded-full text-xs font-bold bg-slate-700 hover:bg-rose-500 text-white cursor-pointer transition">
             結束全螢幕 (ESC)
         </button>
@@ -650,11 +640,11 @@
                     <div class="grid grid-cols-3 gap-1">
                         <div></div>
                         <button type="button" data-fs-move="down" class="fs-hold-btn fs-dock-btn h-8 text-xs">下</button>
-                        <button type="button" id="fsBtnCenter" class="fs-dock-btn h-8 text-[10px]" title="彈珠置中">中</button>
+                        <div></div>
                     </div>
                     <div class="grid grid-cols-3 gap-1 pt-0.5">
                         <button type="button" id="fsBtnRadiusMinus" class="fs-dock-btn h-7 text-[11px] font-bold" title="縮小紅圈">－</button>
-                        <div id="fsRadiusBadge" class="h-7 rounded-md bg-black/35 border border-white/15 flex items-center justify-center font-mono font-bold text-red-400 text-[10px]">32px</div>
+                        <input id="fsRadiusInput" type="number" min="6" max="120" step="1" value="32" title="直接輸入紅圈半徑(px)" class="h-7 w-full rounded-md bg-black/45 border border-white/20 text-center font-mono font-bold text-red-400 text-[11px] focus:outline-none focus:border-red-400 px-0.5">
                         <button type="button" id="fsBtnRadiusPlus" class="fs-dock-btn h-7 text-[11px] font-bold" title="放大紅圈">＋</button>
                     </div>
                 </div>
@@ -666,7 +656,7 @@
                 <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
                     <button type="button" data-fs-rot="left" class="fs-hold-btn fs-dock-btn h-8 text-[11px]" title="逆時針旋轉角度">↺左</button>
                     <button type="button" data-fs-rot="right" class="fs-hold-btn fs-dock-btn h-8 text-[11px]" title="順時針旋轉角度">↻右</button>
-                    <button type="button" id="fsBtnLaunchDock" class="fs-dock-btn h-7 text-[11px]" title="模擬發射">発</button>
+                    <div class="h-7"></div>
                 </div>
             </div>
 
@@ -685,8 +675,7 @@
                 <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide">共</div>
                 <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
                     <button type="button" id="fsBtnToggleGrid" class="fs-dock-btn h-8 text-[11px]" title="切換格線">格</button>
-                    <button type="button" id="fsBtnToggleGuides" class="fs-dock-btn h-8 text-[11px]" title="切換角度標記">角</button>
-                    <button type="button" id="fsBtnCloseDock" class="fs-dock-btn is-close h-7 text-[11px]" title="結束全螢幕">閉</button>
+                    <label for="imageUpload" class="fs-dock-btn flex-1 min-h-[3.5rem] text-[11px] leading-tight text-center cursor-pointer" title="上傳截圖背景">截圖</label>
                 </div>
             </div>
         </div>
@@ -797,8 +786,7 @@
             const btnResetBoxDefault = document.getElementById('btnResetBoxDefault');
             const toggleDiagonalGrid = document.getElementById('toggleDiagonalGrid');
 
-            const btnLaunch = document.getElementById('btnLaunch');
-            const btnCenterMarble = document.getElementById('btnCenterMarble');
+
             const angleSlider = document.getElementById('angleSlider');
             const angleValue = document.getElementById('angleValue');
             const btnAngleMinus = document.getElementById('btnAngleMinus');
@@ -810,7 +798,6 @@
             const radiusInput = document.getElementById('radiusInput');
             const btnEnterFullscreen = document.getElementById('btnEnterFullscreen');
             const btnExitFullscreen = document.getElementById('btnExitFullscreen');
-            const btnFsLaunch = document.getElementById('btnFsLaunch');
             const toggleRadiusBounce = document.getElementById('toggleRadiusBounce');
             const toggleGuides = document.getElementById('toggleGuides');
 
@@ -819,16 +806,12 @@
             const fsBounceText = document.getElementById('fsBounceText');
             const fsCoordText = document.getElementById('fsCoordText');
             const fsBounceBadge = document.getElementById('fsBounceBadge');
-            const fsBtnCenter = document.getElementById('fsBtnCenter');
-            const fsBtnLaunchDock = document.getElementById('fsBtnLaunchDock');
             const fsBtnBouncePlus = document.getElementById('fsBtnBouncePlus');
             const fsBtnBounceMinus = document.getElementById('fsBtnBounceMinus');
             const fsBtnToggleGrid = document.getElementById('fsBtnToggleGrid');
-            const fsBtnToggleGuides = document.getElementById('fsBtnToggleGuides');
-            const fsBtnCloseDock = document.getElementById('fsBtnCloseDock');
             const fsBtnRadiusMinus = document.getElementById('fsBtnRadiusMinus');
             const fsBtnRadiusPlus = document.getElementById('fsBtnRadiusPlus');
-            const fsRadiusBadge = document.getElementById('fsRadiusBadge');
+            const fsRadiusInput = document.getElementById('fsRadiusInput');
 
             const pathLengthVal = document.getElementById('pathLengthVal');
             const firstHitVal = document.getElementById('firstHitVal');
@@ -1111,12 +1094,9 @@
                 fsBounceBadge.textContent = `${state.bounces}回`;
                 fsCoordText.textContent = `(${Math.round(m.x)}, ${Math.round(m.y)})`;
                 fsBtnToggleGrid.classList.toggle('is-step-active', state.showGrid);
-                fsBtnToggleGuides.classList.toggle('is-step-active', state.showGuides);
-                if (fsRadiusBadge) {
-                    fsRadiusBadge.textContent = `${Math.round(state.marbleRadius)}px`;
+                if (fsRadiusInput && document.activeElement !== fsRadiusInput) {
+                    fsRadiusInput.value = Math.round(state.marbleRadius);
                 }
-                fsBtnLaunchDock.classList.toggle('is-launch-active', isAnimating);
-                fsBtnLaunchDock.textContent = isAnimating ? '停' : '発';
 
                 bgOpacitySlider.value = Math.round(bgOpacity * 100);
                 bgOpacityVal.textContent = `${Math.round(bgOpacity * 100)}%`;
@@ -1498,11 +1478,7 @@
                 }
                 isAnimating = false;
                 animProgress = 0;
-                btnLaunch.innerHTML = `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>模擬發射</span>`;
-                if (fsBtnLaunchDock) {
-                    fsBtnLaunchDock.classList.remove('is-launch-active');
-                    fsBtnLaunchDock.textContent = '発';
-                }
+
             }
 
             function animateLoop(ts) {
@@ -1591,13 +1567,34 @@
                 state.marbleRadius = clamp(state.marbleRadius + delta, 6, 120);
                 radiusInput.value = Math.round(state.marbleRadius);
                 radiusSlider.value = state.marbleRadius;
+                if (fsRadiusInput) fsRadiusInput.value = Math.round(state.marbleRadius);
                 syncUI();
                 render();
             }
             bindHoldAction(fsBtnRadiusMinus, () => adjustMarbleRadius(-1), 60);
             bindHoldAction(fsBtnRadiusPlus, () => adjustMarbleRadius(1), 60);
-            fsBtnCenter.addEventListener('click', () => btnCenterMarble.click());
-            fsBtnLaunchDock.addEventListener('click', () => btnLaunch.click());
+            if (fsRadiusInput) {
+                fsRadiusInput.addEventListener('input', (e) => {
+                    const val = parseFloat(e.target.value);
+                    if (!Number.isNaN(val)) {
+                        stopAnimation();
+                        state.marbleRadius = clamp(val, 6, 120);
+                        radiusSlider.value = state.marbleRadius;
+                        radiusInput.value = Math.round(state.marbleRadius);
+                        render();
+                    }
+                });
+                fsRadiusInput.addEventListener('change', (e) => {
+                    const val = parseFloat(e.target.value);
+                    state.marbleRadius = Number.isNaN(val) ? 32 : clamp(val, 6, 120);
+                    fsRadiusInput.value = Math.round(state.marbleRadius);
+                    radiusInput.value = Math.round(state.marbleRadius);
+                    radiusSlider.value = state.marbleRadius;
+                    syncUI();
+                    render();
+                });
+            }
+
             fsBtnBouncePlus.addEventListener('click', () => {
                 stopAnimation();
                 state.bounces = clamp(state.bounces + 1, 1, 10);
@@ -1615,12 +1612,7 @@
                 syncUI();
                 render();
             });
-            fsBtnToggleGuides.addEventListener('click', () => {
-                state.showGuides = !state.showGuides;
-                syncUI();
-                render();
-            });
-            fsBtnCloseDock.addEventListener('click', exitFullscreenMode);
+
 
             window.addEventListener('mouseup', stopHold);
             window.addEventListener('touchend', stopHold);
@@ -1748,28 +1740,7 @@
                 }
             });
 
-            btnLaunch.addEventListener('click', () => {
-                if (isAnimating) {
-                    stopAnimation();
-                    render();
-                } else {
-                    isAnimating = true;
-                    animProgress = 0;
-                    animLastTime = 0;
-                    btnLaunch.innerHTML = `<svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg><span>停止模擬</span>`;
-                    fsBtnLaunchDock.classList.add('is-launch-active');
-                    fsBtnLaunchDock.textContent = '停';
-                    animationId = requestAnimationFrame(animateLoop);
-                }
-            });
 
-            btnCenterMarble.addEventListener('click', () => {
-                stopAnimation();
-                const b = getBoxRect();
-                setMarbleFromScenePos((b.left + b.right) / 2, b.top + b.height * 0.7);
-                syncUI();
-                render();
-            });
 
             angleSlider.addEventListener('input', (e) => {
                 stopAnimation();
@@ -1843,7 +1814,6 @@
 
             btnEnterFullscreen.addEventListener('click', enterFullscreenMode);
             btnExitFullscreen.addEventListener('click', exitFullscreenMode);
-            btnFsLaunch.addEventListener('click', () => btnLaunch.click());
             window.addEventListener('keydown', (e) => {
                 if (e.key === 'Escape' && document.body.classList.contains('fullscreen-mode')) {
                     exitFullscreenMode();

@@ -653,9 +653,9 @@
                         <button type="button" id="fsBtnCenter" class="fs-dock-btn h-8 text-[10px]" title="彈珠置中">中</button>
                     </div>
                     <div class="grid grid-cols-3 gap-1 pt-0.5">
-                        <button type="button" data-fs-step="1" class="fs-step-btn fs-dock-btn h-7 text-[10px] font-mono">1</button>
-                        <button type="button" data-fs-step="3" class="fs-step-btn fs-dock-btn h-7 text-[10px] font-mono is-step-active">3</button>
-                        <button type="button" data-fs-step="8" class="fs-step-btn fs-dock-btn h-7 text-[10px] font-mono">8</button>
+                        <button type="button" id="fsBtnRadiusMinus" class="fs-dock-btn h-7 text-[11px] font-bold" title="縮小紅圈">－</button>
+                        <div id="fsRadiusBadge" class="h-7 rounded-md bg-black/35 border border-white/15 flex items-center justify-center font-mono font-bold text-red-400 text-[10px]">32px</div>
+                        <button type="button" id="fsBtnRadiusPlus" class="fs-dock-btn h-7 text-[11px] font-bold" title="放大紅圈">＋</button>
                     </div>
                 </div>
             </div>
@@ -742,6 +742,8 @@
             let animLastTime = 0;
 
             let dragTarget = null;
+            let dragOffsetX = 0;
+            let dragOffsetY = 0;
             let scale = 1;
             let offsetX = 0;
             let offsetY = 0;
@@ -824,6 +826,9 @@
             const fsBtnToggleGrid = document.getElementById('fsBtnToggleGrid');
             const fsBtnToggleGuides = document.getElementById('fsBtnToggleGuides');
             const fsBtnCloseDock = document.getElementById('fsBtnCloseDock');
+            const fsBtnRadiusMinus = document.getElementById('fsBtnRadiusMinus');
+            const fsBtnRadiusPlus = document.getElementById('fsBtnRadiusPlus');
+            const fsRadiusBadge = document.getElementById('fsRadiusBadge');
 
             const pathLengthVal = document.getElementById('pathLengthVal');
             const firstHitVal = document.getElementById('firstHitVal');
@@ -1107,9 +1112,9 @@
                 fsCoordText.textContent = `(${Math.round(m.x)}, ${Math.round(m.y)})`;
                 fsBtnToggleGrid.classList.toggle('is-step-active', state.showGrid);
                 fsBtnToggleGuides.classList.toggle('is-step-active', state.showGuides);
-                document.querySelectorAll('.fs-step-btn').forEach(btn => {
-                    btn.classList.toggle('is-step-active', Number(btn.dataset.fsStep) === fsMoveStep);
-                });
+                if (fsRadiusBadge) {
+                    fsRadiusBadge.textContent = `${Math.round(state.marbleRadius)}px`;
+                }
                 fsBtnLaunchDock.classList.toggle('is-launch-active', isAnimating);
                 fsBtnLaunchDock.textContent = isAnimating ? '停' : '発';
 
@@ -1581,12 +1586,16 @@
             document.querySelectorAll('[data-fs-rot]').forEach(btn => {
                 bindHoldAction(btn, () => rotateAngle(btn.dataset.fsRot), 55);
             });
-            document.querySelectorAll('.fs-step-btn').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    fsMoveStep = Number(btn.dataset.fsStep);
-                    syncUI();
-                });
-            });
+            function adjustMarbleRadius(delta) {
+                stopAnimation();
+                state.marbleRadius = clamp(state.marbleRadius + delta, 6, 120);
+                radiusInput.value = Math.round(state.marbleRadius);
+                radiusSlider.value = state.marbleRadius;
+                syncUI();
+                render();
+            }
+            bindHoldAction(fsBtnRadiusMinus, () => adjustMarbleRadius(-1), 60);
+            bindHoldAction(fsBtnRadiusPlus, () => adjustMarbleRadius(1), 60);
             fsBtnCenter.addEventListener('click', () => btnCenterMarble.click());
             fsBtnLaunchDock.addEventListener('click', () => btnLaunch.click());
             fsBtnBouncePlus.addEventListener('click', () => {
@@ -1864,6 +1873,8 @@
                 }
                 if (Math.hypot(pt.x - m.x, pt.y - m.y) <= state.marbleRadius + 14 / scale) {
                     dragTarget = 'marble';
+                    dragOffsetX = m.x - pt.x;
+                    dragOffsetY = m.y - pt.y;
                     stopAnimation();
                     return true;
                 }
@@ -1885,7 +1896,7 @@
 
                 if (dragTarget === 'marble') {
                     canvas.style.cursor = 'grabbing';
-                    setMarbleFromScenePos(pt.x, pt.y);
+                    setMarbleFromScenePos(pt.x + dragOffsetX, pt.y + dragOffsetY);
                     syncUI();
                     render();
                 } else if (dragTarget === 'angle') {

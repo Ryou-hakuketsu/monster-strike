@@ -440,15 +440,18 @@
                 </div>
 
                 <input id="imageUpload" type="file" accept="image/*">
-                <div class="flex gap-2">
-                    <label for="imageUpload" class="flex-1 flex items-center justify-center gap-2 bg-sky-500 hover:bg-sky-400 active:scale-[0.98] text-slate-950 text-sm font-bold py-2 px-3 rounded-xl shadow-sm cursor-pointer transition">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-                        上傳截圖背景
+                <div class="flex flex-wrap gap-2">
+                    <label for="imageUpload" class="flex-1 min-w-[115px] flex items-center justify-center gap-1.5 bg-sky-500 hover:bg-sky-400 active:scale-[0.98] text-slate-950 text-sm font-bold py-2 px-3 rounded-xl shadow-sm cursor-pointer transition">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        上傳截圖
                     </label>
                     <button id="btnClearBg" type="button" disabled class="px-3 py-2 rounded-xl text-sm font-semibold border border-slate-700 bg-slate-800/70 text-slate-500 cursor-not-allowed transition">
                         清除背景
                     </button>
                 </div>
+                <p class="text-[11px] text-slate-400 leading-relaxed">
+                    💡 提示：複製或截圖圖片後，直接按 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 font-mono text-[10px]">Ctrl+V</kbd>（Mac 為 <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-slate-200 font-mono text-[10px]">Cmd+V</kbd>）即可快速貼上背景（免跳權限視窗）
+                </p>
 
                 <div class="space-y-1 pt-0.5">
                     <div class="flex items-center justify-between text-xs">
@@ -721,7 +724,7 @@
                 <div class="text-center text-[11px] font-medium text-slate-100 py-1 fs-dock-header tracking-wide">共</div>
                 <div class="p-1.5 flex-1 flex flex-col justify-between gap-1.5">
                     <button type="button" id="fsBtnCollapsePanel" class="fs-dock-btn h-8 text-[11px]" title="收合調整欄">收合</button>
-                    <label for="imageUpload" class="fs-dock-btn flex-1 min-h-[3.5rem] text-[11px] leading-tight text-center cursor-pointer" title="上傳截圖背景">截圖</label>
+                    <label for="imageUpload" class="fs-dock-btn flex-1 min-h-[3.5rem] text-[11px] leading-tight text-center cursor-pointer" title="上傳截圖背景（或直接按 Ctrl+V / Cmd+V 貼上）">截圖</label>
                 </div>
             </div>
         </div>
@@ -1443,8 +1446,6 @@
                     let incidenceDeg = 0;
                     let nx = 0, ny = 0;
                     if (hitWall === 'enemy') {
-                        // 微觀鋸齒狀（階梯狀）碰撞判定：
-                        // 優先吸附為水平或垂直牆面法線，但必須確保反射向量朝圓外射出（防止穿模）
                         const preferVerticalFace = Math.abs(hitEnemyNx) >= Math.abs(hitEnemyNy);
                         if (preferVerticalFace) {
                             const candDx = -dx, candDy = dy;
@@ -1499,7 +1500,6 @@
                     currY = nextY;
 
                     if (hitWall === 'enemy') {
-                        // 鋸齒狀反射：依據確認朝外的法線方向反轉分量，並微幅推出圓外防止穿模
                         if (ny === 0) {
                             dx = -dx;
                         } else if (nx === 0) {
@@ -2286,6 +2286,24 @@
                     state.boxColor = btn.dataset.color;
                     render();
                 });
+            });
+
+            window.addEventListener('paste', (e) => {
+                const tag = e.target && e.target.tagName ? e.target.tagName.toLowerCase() : '';
+                if (tag === 'input' || tag === 'textarea') return;
+                const cd = e.clipboardData || window.clipboardData;
+                if (!cd || !cd.items) return;
+                for (let i = 0; i < cd.items.length; i++) {
+                    const item = cd.items[i];
+                    if (item.type && item.type.startsWith('image/')) {
+                        const file = item.getAsFile();
+                        if (file) {
+                            e.preventDefault();
+                            loadBackgroundFile(file);
+                            return;
+                        }
+                    }
+                }
             });
 
             imageUpload.addEventListener('change', (e) => {

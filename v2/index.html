@@ -405,7 +405,7 @@
 
                         <div id="tuneSectionOther" class="col-span-2 pl-1.5 flex flex-col justify-between">
                             <div class="text-[11px] text-slate-100/95 text-center mb-1 font-medium">他</div>
-                            <button type="button" id="btnTuneClose" class="tune-ref-close flex-1 min-h-[30px] text-[11px] cursor-pointer transition">閉</button>
+                            <label for="imageUpload" id="btnTuneUpload" class="tune-ref-btn flex-1 min-h-[30px] text-[11px] leading-tight flex items-center justify-center text-center cursor-pointer transition" title="上傳截圖背景（或直接按 Ctrl+V / Cmd+V 貼上）">截圖</label>
                         </div>
                     </div>
                 </div>
@@ -865,7 +865,6 @@
             const btnToggleGrid = document.getElementById('btnToggleGrid');
             const floatingTunePanel = document.getElementById('floatingTunePanel');
             const btnDockMode = document.getElementById('btnDockMode');
-            const btnTuneClose = document.getElementById('btnTuneClose');
             const btnTuneUndo = document.getElementById('btnTuneUndo');
             const btnTuneWiden = document.getElementById('btnTuneWiden');
             const btnTuneNarrow = document.getElementById('btnTuneNarrow');
@@ -2224,11 +2223,6 @@
             btnDockMode.addEventListener('click', () => {
                 lockCanvasFrame();
                 tuneDockMode = tuneDockMode === 'side' ? 'bottom' : 'side';
-                syncUI();
-                render();
-            });
-            btnTuneClose.addEventListener('click', () => {
-                isTunePanelOpen = false;
                 syncUI();
                 render();
             });

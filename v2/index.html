@@ -1117,8 +1117,8 @@
                 const useSide = !isFs && isTunePanelOpen && tuneDockMode === 'side' && window.innerWidth >= 1024;
 
                 if (isFs) {
-                    floatingTunePanel.className = (isTunePanelOpen ? 'fixed top-14 right-3 z-50 ' : 'hidden ') +
-                        'w-[260px] tune-ref-panel p-2 no-select';
+                    floatingTunePanel.className = (isTunePanelOpen ? 'fixed bottom-4 left-1/2 -translate-x-1/2 z-50 ' : 'hidden ') +
+                        'w-[min(96vw,430px)] tune-ref-panel p-2 no-select';
                     btnDockMode.classList.add('hidden');
                     document.body.classList.remove('pb-36');
                 } else if (useSide) {
@@ -1140,8 +1140,8 @@
                     document.body.classList.toggle('pb-36', isTunePanelOpen);
                 }
 
-                fsBottomPanel.classList.toggle('is-collapsed', isFsPanelCollapsed);
-                fsPanelRestoreBtn.classList.toggle('is-visible', isFsPanelCollapsed);
+                fsBottomPanel.classList.toggle('is-collapsed', isFsPanelCollapsed || (isFs && isTunePanelOpen));
+                fsPanelRestoreBtn.classList.toggle('is-visible', isFsPanelCollapsed && !(isFs && isTunePanelOpen));
 
                 // 切換全螢幕底部面板模式：main <-> enemy
                 if (fsPanelMode === 'enemy') {
